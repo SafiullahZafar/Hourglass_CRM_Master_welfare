@@ -45,10 +45,13 @@ Open http://localhost:3300/demo, or press the demo button at the bottom of the l
 | Services | Directory, Training, Agreements, Invoices, Activities |
 | Management | Workload, Reports |
 | Admin | Users and roles, Forms, Connections, Audit log, Governance |
-| Software owner | Businesses, Logs |
+| Super admin | Dashboard, Businesses, Accounts, Demos, Activity log, and every page above for any business or demo (view only) |
 
 Each role sees only the pages it has permission for. The server checks this on every request. A person
 cannot give a role that holds permissions they do not have themselves.
+
+The super admin presses **Open** beside a business or demo, then uses **Viewing as** to see it as the owner or any
+role. Nothing can be changed while viewing, and each opening is written to that business's activity log.
 
 ## Commands
 

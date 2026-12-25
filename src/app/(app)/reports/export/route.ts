@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
   const info = await getRequestInfo();
   const csv = await withBusiness(user.business.id, async (tx) => {
     const { kpis, reports } = await buildReports(tx, user, dataset, days, nation);
-    await writeAudit(tx, info, { businessId: user.business.id, userId: user.id, action: "report.export", result: "SUCCESS" });
+    await writeAudit(tx, info, { businessId: user.business.id, userId: user.actorId, action: "report.export", result: "SUCCESS" });
     return toCsv([["Report", "Group", "Value"], ...kpis.map((k) => ["Totals", k.label, k.value]), ...reports.flatMap((r) => r.data.map((d) => [r.title, d.label, d.value ?? "Group too small"]))]);
   });
   return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="hourglass-${dataset}-${toDateInput(new Date())}.csv"`, "Cache-Control": "private, no-store" } });

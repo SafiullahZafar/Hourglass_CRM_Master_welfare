@@ -7,7 +7,8 @@ const store = globalThis as unknown as { hourglassDb?: PrismaClient };
 
 function client() {
   return (store.hourglassDb ??= new PrismaClient({
-    adapter: new PrismaPg({ connectionString: getEnv().DATABASE_URL }),
+    // Prisma reads and writes times as UTC, whatever the server is set to.
+    adapter: new PrismaPg({ connectionString: getEnv().DATABASE_URL, options: "-c TimeZone=UTC" }),
   }));
 }
 

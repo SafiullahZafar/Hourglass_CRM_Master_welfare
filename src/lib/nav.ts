@@ -33,10 +33,15 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     { href: "/admin/governance", label: "Data governance", needs: ["governance.requests", "governance.settings"] },
   ] },
 ];
-export const SUPER_NAV = [{ group: "Platform", items: [
-  { href: "/super-admin", label: "Businesses", needs: [] },
-  { href: "/super-admin/logs", label: "Activity log", needs: [] },
-] as NavItem[] }];
+export const SUPER_NAV: typeof NAV = [
+  { group: "Overview", items: [{ href: "/super-admin", label: "Dashboard", needs: [] }] },
+  { group: "Manage", items: [
+    { href: "/super-admin/businesses", label: "Businesses", needs: [] },
+    { href: "/super-admin/accounts", label: "Accounts", needs: [] },
+    { href: "/super-admin/demos", label: "Demos", needs: [] },
+  ] },
+  { group: "Monitor", items: [{ href: "/super-admin/logs", label: "Activity log", needs: [] }] },
+];
 
 export const visibleNav = (permissions: readonly string[]) =>
   NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.needs.length || i.needs.some((p) => permissions.includes(p))) })).filter((g) => g.items.length);

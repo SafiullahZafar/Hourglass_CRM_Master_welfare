@@ -26,9 +26,13 @@ export async function run<S extends z.ZodType>(
   const user = await requireBusinessUser();
   const request = await getRequestInfo();
   const businessId = user.business.id;
-  const entry = { businessId, userId: user.id, action: options.audit, targetType: options.target };
+  const entry = { businessId, userId: user.actorId, action: options.audit, targetType: options.target };
   const deny = () => withBusiness(businessId, (tx) => writeAudit(tx, request, { ...entry, result: "DENIED" }));
 
+  if (user.viewing) {
+    await deny();
+    return { error: "You are viewing only. Sign in as someone who works here to make changes." };
+  }
   if (!can(user, options.permission)) {
     await deny();
     return { error: "You do not have permission to do this." };

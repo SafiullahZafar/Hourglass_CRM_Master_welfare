@@ -40,6 +40,7 @@ model Business {
   updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
   users              User[]
   auditLogs          AuditLog[]
+  viewedIn           Session[]
   roles              Role[]
   counters           Counter[]
   persons            Person[]
@@ -100,16 +101,21 @@ model User {
 }
 
 model Session {
-  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tokenHash  String   @unique
-  userId     String   @db.Uuid
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  ip         String
-  userAgent  String
-  createdAt  DateTime @default(now()) @db.Timestamptz(3)
-  lastSeenAt DateTime @default(now()) @db.Timestamptz(3)
-  expiresAt  DateTime @db.Timestamptz(3)
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tokenHash      String    @unique
+  userId         String    @db.Uuid
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ip             String
+  userAgent      String
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  lastSeenAt     DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime  @db.Timestamptz(3)
+  /// Super admin only: the business and role being viewed. A null role means the owner.
+  viewBusinessId String?   @db.Uuid
+  viewBusiness   Business? @relation(fields: [viewBusinessId], references: [id], onDelete: SetNull)
+  viewRoleId     String?   @db.Uuid
 
+  @@index([viewBusinessId])
   @@index([userId])
   @@index([expiresAt])
 }

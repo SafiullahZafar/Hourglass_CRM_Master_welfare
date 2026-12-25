@@ -18,7 +18,7 @@ test("super admin signs in, gets a safe cookie, and sign out really ends access"
 
   await signIn(page, "super@example.invalid");
   await expect(page).toHaveURL("/super-admin");
-  await expect(page.getByRole("cell", { name: "Hourglass desktop" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Hourglass desktop", exact: true })).toBeVisible();
   await shot(page, "super-admin");
 
   const cookie = (await context.cookies()).find((c) => c.name === "__Host-session");
@@ -28,7 +28,7 @@ test("super admin signs in, gets a safe cookie, and sign out really ends access"
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/login");
   await page.goBack();
-  await expect(page.getByRole("cell", { name: "Hourglass desktop" })).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "Hourglass desktop", exact: true })).toHaveCount(0);
 
   await context.addCookies([cookie!]);
   await page.goto("/super-admin");

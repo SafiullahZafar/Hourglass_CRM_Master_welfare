@@ -8,6 +8,7 @@ const LABELS: Record<string, string> = {
   "invoice.create": "Created an invoice", "invoice.issue": "Issued an invoice", "invoice.payment": "Recorded a payment", "invoice.void": "Voided an invoice", "activity.create": "Added an event", "activity.resources": "Changed resources",
   "user.create": "Added an employee", "user.update": "Changed an employee", "user.status": "Blocked or unblocked an employee", "user.password_reset": "Reset a password", "role.save": "Saved a role", "role.delete": "Deleted a role",
   "form.create": "Added a form field", "form.status": "Published or retired a field", "connection.test": "Ran a practice connection", "governance.create": "Added an information request", "governance.advance": "Moved an information request", "governance.retention": "Saved a retention rule", "report.export": "Downloaded a report",
+  "platform.view": "Opened the business to view it", "platform.leave": "Finished viewing the business",
   "business.create": "Created a business", "business.update": "Changed a business", "business.status": "Blocked or unblocked a business", "owner.create": "Added an owner", "owner.status": "Blocked or unblocked an owner",
 };
 export const auditLabel = (action: string) => LABELS[action] ?? action;

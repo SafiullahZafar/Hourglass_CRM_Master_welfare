@@ -1,25 +1,39 @@
-import { ChevronDown, FlaskConical, KeyRound, LogOut, PhoneIncoming } from "lucide-react";
+import { ArrowLeft, ChevronDown, Eye, FlaskConical, KeyRound, LogOut, PhoneIncoming } from "lucide-react";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { formatDateTime } from "@/lib/dates";
 import { SUPER_NAV, visibleNav } from "@/lib/nav";
 import { logoutAction } from "@/server/auth/actions";
 import type { CurrentUser } from "@/server/auth/service";
+import { closeBusiness } from "@/server/platform/actions";
 import { Toaster } from "./form";
 import { RoleSwitcher } from "./role-switcher";
 import { SearchBox } from "./search-box";
-import { MobileMenu, Sidebar } from "./sidebar";
+import { MobileMenu, Sidebar, type MenuProps } from "./sidebar";
 import { Avatar, button } from "./ui";
+import { ViewSwitcher } from "./view-switcher";
 
-export function AppShell({ user, children }: { user: CurrentUser; children: ReactNode }) {
+export function AppShell({ user, counts, children }: { user: CurrentUser; counts?: MenuProps["counts"]; children: ReactNode }) {
   const groups = user.type === "SUPER_ADMIN" ? SUPER_NAV : visibleNav(user.permissions);
-  const demo = user.business?.isDemo;
+  // On the super admin's own pages "type" stays SUPER_ADMIN, so the viewing bar is not shown there.
+  const viewing = user.type === "SUPER_ADMIN" ? null : user.viewing;
+  const demo = user.business?.isDemo && !viewing;
+  const menu = { groups, counts, user: { name: user.name, role: user.roleName, place: user.business?.name ?? "All businesses" } };
   const canSearch = user.permissions.includes("person.view") || user.permissions.includes("case.view");
   return (
     <div className="flex min-h-dvh">
       <a href="#main" className="sr-only z-50 rounded-lg bg-white p-3 font-semibold focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
-      <Sidebar groups={groups} />
+      <Sidebar {...menu} />
       <div className="flex min-w-0 flex-1 flex-col">
+        {viewing && (
+          <div className="no-print flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-teal-dark px-4 py-2 text-white sm:px-6">
+            <p className="flex items-center gap-2 text-sm"><Eye className="size-4 shrink-0" aria-hidden /><span><strong>{viewing.business.name}</strong> · View only{viewing.type === "EMPLOYEE" && (viewing.person.hasRole ? ` · What ${viewing.person.name} sees` : " · Nobody has this role yet")}</span></p>
+            <div className="flex flex-wrap items-center gap-3">
+              <ViewSwitcher businessId={viewing.business.id} current={viewing.roleId ?? ""} roles={viewing.roles} />
+              <form action={closeBusiness}><button type="submit" className="flex items-center gap-1.5 rounded-md border border-white/40 px-3 py-1.5 text-sm font-semibold hover:bg-white/10"><ArrowLeft className="size-4" aria-hidden />All businesses</button></form>
+            </div>
+          </div>
+        )}
         {demo && (
           <div className="no-print flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-teal-dark px-4 py-2 text-white sm:px-6">
             <p className="flex items-center gap-2 text-sm"><FlaskConical className="size-4 shrink-0" aria-hidden /><span><strong>{user.business!.name}</strong> · Fictional data only · Deleted {formatDateTime(user.business!.expiresAt)}</span></p>
@@ -27,7 +41,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
           </div>
         )}
         <header className="no-print sticky top-0 z-20 flex min-h-16 items-center gap-3 border-b border-line bg-white/95 px-4 backdrop-blur sm:px-6">
-          <MobileMenu groups={groups} />
+          <MobileMenu {...menu} />
           {canSearch ? <SearchBox /> : <p className="truncate font-semibold">{user.business?.name ?? "Platform administration"}</p>}
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
             {user.permissions.includes("interaction.create") && (

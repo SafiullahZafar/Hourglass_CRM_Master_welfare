@@ -1,10 +1,12 @@
-import { AlertTriangle, BarChart3, CalendarClock, CheckCircle2, ClipboardCheck, FileWarning, FolderOpen, GraduationCap, Inbox, PhoneIncoming, Plug, PoundSterling, ShieldAlert, UserCheck, Users } from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarClock, CheckCircle2, ClipboardCheck, FileWarning, FolderCheck, FolderOpen, FolderPlus, GraduationCap, Inbox, PhoneIncoming, Plug, PoundSterling, Send, ShieldAlert, UserCheck, Users } from "lucide-react";
 import type { Metadata } from "next";
-import { ColumnChart, Card, Empty, LinkButton, PageHeader, PriorityBadge, RiskBadge, RowLink, StageBadge, StatGrid, StatTile } from "@/components/ui";
-import { ago, formatDate, formatDateTime, formatLongDate } from "@/lib/dates";
+import { Donut, SectionTitle, TrendChart } from "@/components/charts";
+import { BarList, ColumnChart, Card, Empty, LinkButton, Meter, PageHeader, PriorityBadge, RiskBadge, RowLink, StageBadge, StatGrid, StatTile, Table, TextLink } from "@/components/ui";
+import { ago, daysSince, formatDate, formatDateTime, formatLongDate } from "@/lib/dates";
 import { invoiceTotals, money } from "@/lib/options";
 import { caseScope, OPEN_STAGES, taskScope } from "@/server/app/access";
-import { fullName, victimName } from "@/server/app/queries";
+import { activityByDay, caseworkCharts, type Movement } from "@/server/app/dashboard";
+import { fullName, officers, victimName } from "@/server/app/queries";
 import { buildReports } from "@/server/app/reports";
 import { can, requireBusinessUser, type BusinessUser } from "@/server/auth/session";
 import { withBusiness, type Tx } from "@/server/db";
@@ -24,7 +26,7 @@ export default async function HomePage() {
         {can(user, "referral.allocate") && <LinkButton href="/referrals" variant="secondary">Review the queue</LinkButton>}
         {can(user, "inbox.view") && <LinkButton href="/inbox" variant="secondary">Open inbox</LinkButton>}
       </PageHeader>
-      {can(user, "case.view") ? await casework(tx, user) : can(user, "training.manage") ? await training(tx) : can(user, "user.manage") ? await system(tx) : can(user, "report.casework") ? await totals(tx, user) : <Card><Empty title="Nothing to show yet">Your role has no daily work set up. Use the menu to open what you need.</Empty></Card>}
+      {can(user, "case.view") ? await casework(tx, user) : can(user, "training.manage") ? await training(tx, user) : can(user, "user.manage") ? await system(tx, user) : can(user, "report.casework") ? await totals(tx, user) : <Card><Empty title="Nothing to show yet">Your role has no daily work set up. Use the menu to open what you need.</Empty></Card>}
     </>
   ));
 }
@@ -56,6 +58,10 @@ async function casework(tx: Tx, user: BusinessUser) {
     orderBy: [{ riskLevel: { sort: "asc", nulls: "last" } }, { openedAt: "asc" }], take: 7, include: { participants: victimName },
   });
 
+  const charts = await caseworkCharts(tx, user);
+  const team = can(user, "workload.view") ? await officers(tx) : [];
+  const recent = (m: Movement) => ({ value: m.now, trend: m.weekly, change: { now: m.now, before: m.before, period: "the 4 weeks before" } });
+
   return (
     <>
       <StatGrid>
@@ -80,11 +86,23 @@ async function casework(tx: Tx, user: BusinessUser) {
         )}
         <StatTile icon={CalendarClock} label="Overdue tasks" value={overdue} href="/tasks?view=overdue" tone={overdue ? "red" : "neutral"} />
       </StatGrid>
-      <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+      <SectionTitle note={mine ? "Your own cases and contacts" : "The whole team"}>Last 4 weeks</SectionTitle>
+      <StatGrid>
+        <StatTile icon={PhoneIncoming} label="Interactions" href="/interactions" {...recent(charts.talked)} />
+        <StatTile icon={FolderPlus} label="Cases opened" href="/cases" tone="blue" {...recent(charts.opened)} />
+        <StatTile icon={FolderCheck} label="Cases closed" href="/cases?view=closed" tone="green" {...recent(charts.closed)} />
+        <StatTile icon={Send} label="Referrals made" href="/referrals" tone="amber" {...recent(charts.referred)} />
+      </StatGrid>
+      <div className="mb-6 grid gap-6 xl:grid-cols-3">
+        <Card title="Contacts and new cases" note="Each point is one week, named by its first day" className="xl:col-span-2"><TrendChart heading="Week from" labels={charts.labels} series={charts.series} /></Card>
+        <Card title="Open cases by risk" note="Risk level approved by a person"><Donut unit="open cases" data={charts.risk} /></Card>
+      </div>
+      <div className="mb-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         <Card flush title={lead ? "Needs a decision" : inbox ? "Priority enquiries" : "Your cases"} note={inbox && !lead ? "Urgent first, then oldest" : "Highest risk first"} action={<LinkButton href={inbox && !lead ? "/inbox" : "/cases"} variant="ghost" small>See all</LinkButton>}>
           {inbox && !lead
             ? items.length ? items.slice(0, 7).map((i) => <RowLink key={i.id} href={`/inbox?item=${i.id}`} title={i.subject} sub={`${i.channel}, ${ago(i.receivedAt)}`} end={<PriorityBadge value={i.priority} />} />) : <Empty title="The inbox is clear" icon={CheckCircle2} />
-            : cases.length ? cases.map((c) => <RowLink key={c.id} href={`/cases/${c.id}`} title={c.participants[0] ? fullName(c.participants[0].person) : "Person not identified"} sub={`${c.reference}, ${c.concernType.toLowerCase()}`} end={<span className="flex flex-wrap justify-end gap-1.5"><RiskBadge value={c.riskLevel} /><span className="hidden sm:inline"><StageBadge value={c.stage} /></span></span>} />) : <Empty title="Nothing waiting" icon={CheckCircle2}>New work appears here when it is assigned.</Empty>}
+            : <Table caption="Cases" columns={["Person", "Risk", { label: "Stage", hide: "md" }, { label: "Open", hide: "lg", end: true }]} empty={<Empty title="Nothing waiting" icon={CheckCircle2}>New work appears here when it is assigned.</Empty>}
+                rows={cases.map((c) => ({ key: c.id, cells: [<TextLink key="p" href={`/cases/${c.id}`} sub={`${c.reference}, ${c.concernType.toLowerCase()}`}>{c.participants[0] ? fullName(c.participants[0].person) : "Person not identified"}</TextLink>, <RiskBadge key="r" value={c.riskLevel} />, <StageBadge key="s" value={c.stage} />, <span key="d" className="whitespace-nowrap">{daysSince(c.openedAt)} days</span>] }))} />}
         </Card>
         <Card flush title="Next tasks" action={<LinkButton href="/tasks" variant="ghost" small>See all</LinkButton>}>
           {tasks.length ? tasks.map((t) => (
@@ -92,6 +110,15 @@ async function casework(tx: Tx, user: BusinessUser) {
               sub={<>{t.dueAt < now ? <strong className="text-red-800">Overdue, </strong> : null}{formatDateTime(t.dueAt)}{can(user, "task.team") && `, ${t.owner.name}`}</>} />
           )) : <Empty title="No open tasks" icon={CheckCircle2} />}
         </Card>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+        <Card title="Open cases by stage" note="Where the work is now"><BarList data={charts.stages} /></Card>
+        <Card title="Open cases by concern" note="Each case is counted once"><BarList data={charts.concerns} /></Card>
+        {team.length ? (
+          <Card title="Team caseload" note="Active cases against each person's limit" action={<LinkButton href="/workload" variant="ghost" small>See all</LinkButton>}>
+            <ul className="space-y-4">{[...team].sort((a, b) => b.open / b.capacity - a.open / a.capacity).slice(0, 7).map((o) => <li key={o.id}><span className="mb-1 block font-semibold">{o.name}</span><Meter value={o.open} max={o.capacity} label={`${o.open} of ${o.capacity} cases`} /></li>)}</ul>
+          </Card>
+        ) : <Card title="Contacts by channel" note="Last 8 weeks"><BarList data={charts.channels} /></Card>}
       </div>
     </>
   );
@@ -101,18 +128,22 @@ async function totals(tx: Tx, user: BusinessUser) {
   const { kpis, reports } = await buildReports(tx, user, "casework", 90);
   return (
     <>
-      <StatGrid>{kpis.map((k) => <StatTile key={k.label} icon={BarChart3} label={k.label} value={k.value} href="/reports" note="Last 90 days" />)}</StatGrid>
+      <StatGrid>{kpis.map((k) => <StatTile key={k.label} icon={BarChart3} label={k.label} value={k.value} href="/reports" note={k.label.endsWith("now") ? "Right now" : "Last 90 days"} />)}</StatGrid>
       <Card title={reports[0].title} note={reports[0].note} action={<LinkButton href="/reports" variant="ghost" small>All reports</LinkButton>}><ColumnChart data={reports[0].data} unit="interactions" /></Card>
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">{reports.filter((r) => ["channel", "concern", "stage", "nation"].includes(r.key)).map((r) => <Card key={r.key} title={r.title} note={r.note}><BarList data={r.data} /></Card>)}</div>
     </>
   );
 }
 
-async function training(tx: Tx) {
+async function training(tx: Tx, user: BusinessUser) {
   const now = new Date();
   const sessions = await tx.trainingSession.findMany({ where: { startsAt: { gte: now } }, orderBy: { startsAt: "asc" }, take: 6, include: { bookings: { where: { status: "CONFIRMED" }, select: { seats: true } } } });
   const invoices = (await tx.invoice.findMany({ where: { status: "ISSUED" }, include: { payments: true }, orderBy: { dueAt: "asc" } })).map((i) => ({ ...i, ...invoiceTotals(i) })).filter((i) => i.balance > 0);
   const waitlist = await tx.booking.count({ where: { status: "WAITLIST" } });
   const owed = invoices.reduce((n, i) => n + i.balance, 0);
+  const late = invoices.filter((i) => i.dueAt && i.dueAt < now).reduce((n, i) => n + i.balance, 0);
+  const paid = (await tx.payment.aggregate({ _sum: { amountPence: true }, where: { invoice: { status: "ISSUED" } } }))._sum.amountPence ?? 0;
+  const { reports } = await buildReports(tx, user, "training", 365);
   return (
     <>
       <StatGrid>
@@ -121,6 +152,10 @@ async function training(tx: Tx) {
         <StatTile icon={CalendarClock} label="On the waiting list" value={waitlist} href="/training" tone="amber" />
         <StatTile icon={PoundSterling} label="Still owed" value={money(owed)} href="/invoices" tone={owed ? "red" : "neutral"} />
       </StatGrid>
+      <div className="mb-6 grid gap-6 xl:grid-cols-3">
+        <Card title="Invoice money" note="All issued invoices"><Donut unit="invoiced" show={money} data={[{ label: "Paid", value: paid, tone: "one" }, { label: "Not due yet", value: owed - late, tone: "three" }, { label: "Overdue", value: late, tone: "two" }]} /></Card>
+        {reports.filter((r) => r.key !== "attendees").map((r) => <Card key={r.key} title={r.title} note="Last 12 months"><BarList data={r.data} /></Card>)}
+      </div>
       <div className="grid gap-6 xl:grid-cols-2">
         <Card flush title="Upcoming sessions">{sessions.length ? sessions.map((s) => <RowLink key={s.id} href="/training" title={s.title} sub={`${formatDateTime(s.startsAt)}, ${s.venue}`} end={<span className="text-sm">{s.bookings.reduce((n, b) => n + b.seats, 0)} of {s.capacity} seats</span>} />) : <Empty title="No sessions planned" />}</Card>
         <Card flush title="Unpaid invoices">{invoices.length ? invoices.map((i) => <RowLink key={i.id} href={`/invoices/${i.id}`} title={i.organisation} sub={<>{i.number}, {i.dueAt && i.dueAt < now ? <strong className="text-red-800">overdue since </strong> : "due "}{formatDate(i.dueAt)}</>} end={<strong>{money(i.balance)}</strong>} />) : <Empty title="Everything is paid" icon={CheckCircle2} />}</Card>
@@ -129,7 +164,7 @@ async function training(tx: Tx) {
   );
 }
 
-async function system(tx: Tx) {
+async function system(tx: Tx, user: BusinessUser) {
   const since = new Date(new Date().getTime() - 7 * 86_400_000);
   const active = await tx.user.count({ where: { status: "ACTIVE" } });
   const blocked = await tx.user.count({ where: { status: "BLOCKED" } });
@@ -137,6 +172,8 @@ async function system(tx: Tx) {
   const failed = await tx.connectorRun.count({ where: { status: "FAILED", createdAt: { gte: since } } });
   const denied = await tx.auditLog.count({ where: { result: "DENIED", createdAt: { gte: since } } });
   const runs = await tx.connectorRun.findMany({ orderBy: { createdAt: "desc" }, take: 5 });
+  const activity = can(user, "audit.view") ? await activityByDay(tx) : null;
+  const { reports } = await buildReports(tx, user, "system", 90);
   return (
     <>
       <StatGrid>
@@ -145,6 +182,10 @@ async function system(tx: Tx) {
         <StatTile icon={Plug} label="Connection errors" value={failed} note="Last 7 days" href="/admin/connections" tone={failed ? "red" : "neutral"} />
         <StatTile icon={ShieldAlert} label="Refused actions" value={denied} note="Last 7 days" href="/admin/audit?result=DENIED" tone="blue" />
       </StatGrid>
+      <div className="mb-6 grid gap-6 xl:grid-cols-3">
+        {activity && <Card title="Activity, last 14 days" note="Everything written to the log" className="xl:col-span-2"><TrendChart heading="Day" {...activity} /></Card>}
+        <Card title={reports[0].title} note={reports[0].note}><BarList data={reports[0].data} /></Card>
+      </div>
       <Card flush title="Latest connection runs">{runs.length ? runs.map((r) => <RowLink key={r.id} href="/admin/connections" title={r.connector} sub={`${r.detail} ${formatDateTime(r.createdAt)}`} />) : <Empty title="No runs yet" />}</Card>
     </>
   );

@@ -35,7 +35,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
       include: { owner: { select: { name: true } }, assessor: { select: { name: true } }, participants: { orderBy: { createdAt: "asc" }, include: { person: { select: { id: true, firstName: true, lastName: true, contactSafety: true, contactNote: true, safeWindow: true } } } } },
     });
     if (!c) notFound();
-    await writeAudit(tx, request, { businessId: user.business.id, userId: user.id, action: "case.view", targetType: "Case", targetId: id, result: "SUCCESS" });
+    await writeAudit(tx, request, { businessId: user.business.id, userId: user.actorId, action: "case.view", targetType: "Case", targetId: id, result: "SUCCESS" });
     const victim = c.participants.find((p) => p.role === "Victim-survivor")?.person;
     const closed = c.stage === "CLOSED";
     const manage = canManage(user, c) && !closed;

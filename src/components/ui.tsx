@@ -1,7 +1,8 @@
 import type { LucideIcon } from "lucide-react";
-import { AlertTriangle, ArrowRight, Ban, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleAlert, Clock, HelpCircle, Inbox, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Ban, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleAlert, Clock, HelpCircle, Inbox, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Sparkline } from "./charts";
 import { labelOf, PRIORITIES, RISKS, SAFETY, STAGES } from "@/lib/options";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
@@ -39,7 +40,7 @@ export function Card({ title, note, action, children, flush = false, className =
   return (
     <section className={`min-w-0 overflow-hidden rounded-2xl border border-line bg-white shadow-card ${className}`}>
       {title && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div>
             <h2 className="text-lg font-bold">{title}</h2>
             {note && <p className="text-sm text-muted">{note}</p>}
@@ -91,18 +92,27 @@ export function SafetyBadge({ value }: { value: string }) {
   return <Badge tone={tone} icon={icon}>{labelOf(SAFETY, value)}</Badge>;
 }
 
-export function StatTile({ label, value, note, icon: Icon, href, tone = "teal" }: { label: string; value: ReactNode; note?: string; icon: LucideIcon; href?: string; tone?: Tone }) {
+export type Change = { now: number; before: number; period: string };
+function ChangeNote({ now, before, period }: Change) {
+  const gap = now - before;
+  const Icon = gap > 0 ? ArrowUpRight : ArrowDownRight;
+  return <span className="mt-1.5 flex items-center gap-1 text-sm text-muted">{gap !== 0 && <Icon className="size-4 shrink-0" aria-hidden />}{gap === 0 ? `Same as ${period}` : `${Math.abs(gap)} ${gap > 0 ? "more" : "fewer"} than ${period}`}</span>;
+}
+
+/** A KPI card. "trend" adds a small line, and "change" compares with an earlier period. */
+export function StatTile({ label, value, note, change, trend, icon: Icon, href, tone = "teal" }: { label: string; value: ReactNode; note?: string; change?: Change; trend?: number[]; icon: LucideIcon; href?: string; tone?: Tone }) {
   const body = (
     <>
-      <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}><Icon className="size-5" aria-hidden /></span>
-      <span className="min-w-0">
-        <span className="block text-3xl font-bold leading-none">{value}</span>
-        <span className="mt-1.5 block font-semibold">{label}</span>
-        {note && <span className="block text-sm text-muted">{note}</span>}
+      <span className="flex items-start justify-between gap-3">
+        <span className="min-w-0"><span className="block font-semibold text-muted">{label}</span><span className="mt-2 block text-3xl font-bold leading-none tracking-tight sm:text-4xl">{value}</span></span>
+        <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}><Icon className="size-5" aria-hidden /></span>
       </span>
+      {note && <span className="mt-1.5 block text-sm text-muted">{note}</span>}
+      {change && <ChangeNote {...change} />}
+      {trend && <Sparkline values={trend} />}
     </>
   );
-  const style = "flex items-start gap-4 rounded-2xl border border-line bg-white p-5 shadow-card";
+  const style = "block rounded-2xl border border-line bg-white p-5 shadow-card";
   return href ? <Link href={href} className={`${style} transition hover:-translate-y-0.5 hover:border-teal`}>{body}</Link> : <div className={style}>{body}</div>;
 }
 export const StatGrid = ({ children }: { children: ReactNode }) => <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
@@ -229,7 +239,7 @@ export function BarList({ data, max: top }: { data: Datum[]; max?: number }) {
           <div className="mb-1 flex justify-between gap-4"><span>{d.label}</span><span className="font-semibold">{d.value === null ? <span className="font-normal text-muted">Group too small</span> : d.value}</span></div>
           <svg className="h-3 w-full" aria-hidden="true">
             <rect width="100%" height="12" rx="4" className="fill-slate-100" />
-            {d.value ? <rect width={`${(d.value / max) * 100}%`} height="12" rx="4" className="fill-teal" /> : null}
+            {d.value ? <rect width={`${(d.value / max) * 100}%`} height="12" rx="4" className="fill-chart-1" /> : null}
           </svg>
         </li>
       ))}
@@ -246,8 +256,8 @@ export function ColumnChart({ data, unit }: { data: Datum[]; unit: string }) {
         {data.map((d) => (
           <div key={d.label} tabIndex={0} aria-label={`${d.label}: ${d.value ?? "group too small"} ${unit}`} role="img" className="group relative flex h-full flex-1 justify-center">
             <span className="pointer-events-none absolute -top-2 z-10 hidden whitespace-nowrap rounded-lg bg-navy px-2.5 py-1 text-sm font-semibold text-white group-hover:block group-focus:block">{d.value ?? "Too small"} {d.value !== null && unit}</span>
-            <svg className="h-full w-full max-w-8 overflow-hidden" aria-hidden="true">
-              <rect y={`${100 - ((d.value ?? 0) / max) * 88}%`} width="100%" height="120%" rx="4" className="fill-teal group-hover:fill-teal-dark" />
+            <svg className="h-full w-full max-w-6 overflow-hidden" aria-hidden="true">
+              <rect y={`${100 - ((d.value ?? 0) / max) * 88}%`} width="100%" height="120%" rx="4" className="fill-chart-1 group-hover:fill-teal-dark" />
             </svg>
           </div>
         ))}

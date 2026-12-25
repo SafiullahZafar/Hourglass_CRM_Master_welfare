@@ -1,16 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import type { FormState } from "@/lib/form-state";
 import { ROLE_TEMPLATES } from "@/lib/permissions";
-import { email, id, text } from "../app/fields";
+import { email, id, maybeId, text } from "../app/fields";
 import { writeAudit } from "../audit";
 import { hashPassword, newPasswordSchema } from "../auth/password";
 import { requireSuperAdmin } from "../auth/session";
 import { withSystem, type Tx } from "../db";
 import { getRequestInfo } from "../request";
+import { loadView } from "./view";
 
 type Result = { message: string; businessId: string; targetId: string };
 
@@ -83,4 +85,33 @@ export async function setOwnerStatus(_: FormState, form: FormData) {
     if (data.status === "BLOCKED") await tx.session.deleteMany({ where: { userId: found.id } });
     return { message: data.status === "BLOCKED" ? "Owner blocked and signed out" : "Owner is active again", businessId: found.businessId!, targetId: found.id };
   });
+}
+
+/** Opens a business or demo to look at, as its owner or as one of its roles. Nothing can be changed while viewing. */
+export async function openBusiness(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireSuperAdmin();
+  const parsed = z.object({ id, roleId: maybeId }).safeParse({ id: form.get("id"), roleId: form.get("roleId") || undefined });
+  if (!parsed.success) return { error: "Choose a business and role from the list." };
+  const { id: businessId, roleId } = parsed.data;
+  const request = await getRequestInfo();
+  const opened = await withSystem(async (tx) => {
+    if (!(await loadView(tx, businessId, roleId))) return false;
+    await tx.session.update({ where: { id: user.sessionId }, data: { viewBusinessId: businessId, viewRoleId: roleId } });
+    await writeAudit(tx, request, { businessId, userId: user.id, action: "platform.view", targetType: roleId ? "Role" : undefined, targetId: roleId ?? undefined, result: "SUCCESS" });
+    return true;
+  });
+  if (!opened) return { error: "That business or role is no longer available." };
+  revalidatePath("/", "layout");
+  redirect("/home");
+}
+
+export async function closeBusiness() {
+  const user = await requireSuperAdmin();
+  const request = await getRequestInfo();
+  await withSystem(async (tx) => {
+    await tx.session.update({ where: { id: user.sessionId }, data: { viewBusinessId: null, viewRoleId: null } });
+    if (user.viewing) await writeAudit(tx, request, { businessId: user.viewing.business.id, userId: user.id, action: "platform.leave", result: "SUCCESS" });
+  });
+  revalidatePath("/", "layout");
+  redirect("/super-admin");
 }

@@ -19,13 +19,16 @@ import { addEmployee, saveRole, updateEmployee } from "@/server/app/actions/admi
 import { addNote, assignOwner, reviewAssessment, reviewClosure, submitAssessment } from "@/server/app/actions/cases";
 import { claimItem, logInteraction } from "@/server/app/actions/intake";
 import { addBooking, createAgreement, createInvoice, acceptAgreement, issueInvoice, recordPayment } from "@/server/app/actions/operations";
+import { caseScope } from "@/server/app/access";
+import { activityByDay, caseworkCharts } from "@/server/app/dashboard";
 import { suppress } from "@/server/app/reports";
 import { searchRecords } from "@/server/app/search";
 import { login } from "@/server/auth/service";
-import { requirePermission } from "@/server/auth/session";
+import { requireBusinessUser, requirePermission } from "@/server/auth/session";
 import { withBusiness, withSystem, type Tx } from "@/server/db";
 import { deleteExpiredDemos, enterDemo } from "@/server/demo";
 import { createBusiness, request } from "../support/factory";
+import { ownerQuery } from "../support/test-db";
 
 type Demo = { id: string; token: string };
 async function open(role: string, demo?: Demo): Promise<Demo> {
@@ -200,6 +203,33 @@ describe("training and money", () => {
     const session = await inside(one, (tx) => tx.trainingSession.findFirstOrThrow({ where: { title: "Safeguarding for volunteers" } }));
     const book = () => addBooking({}, form({ sessionId: session.id, organisation: "Group", contactName: "Name", contactEmail: "a@example.org", seats: "20" }));
     expect((await Promise.all([book(), book()])).filter((r) => r.ok)).toHaveLength(1);
+  });
+});
+
+describe("times and charts", () => {
+  it("saves real times, whatever time zone the database server uses", async () => {
+    const openedAt = new Date("2027-01-08T23:30:00Z");
+    const c = await inside(one, (tx) => tx.case.findFirstOrThrow());
+    await inside(one, (tx) => tx.case.update({ where: { id: c.id }, data: { openedAt } }));
+    const { rows } = await ownerQuery(`SELECT extract(epoch FROM "openedAt")::float8 AS "seconds" FROM "Case" WHERE "id" = $1`, [c.id]);
+    expect(rows[0].seconds * 1000).toBe(openedAt.getTime());
+    await inside(one, (tx) => tx.case.update({ where: { id: c.id }, data: { openedAt: c.openedAt } }));
+  });
+
+  it("the activity chart adds up to the log, for one business only", async () => {
+    const { series } = await inside(one, (tx) => activityByDay(tx));
+    const total = series.flatMap((s) => s.values).reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThan(0);
+    expect(total).toBe(await inside(one, (tx) => tx.auditLog.count()));
+  });
+
+  it("a caseworker's charts count only the cases they may see", async () => {
+    await open("FRONTLINE", one);
+    const user = await requireBusinessUser();
+    const mine = await inside(one, (tx) => caseworkCharts(tx, user));
+    const allowed = await inside(one, (tx) => tx.case.count({ where: { AND: [caseScope(user), { stage: { not: "CLOSED" } }] } }));
+    expect(mine.risk.reduce((n, r) => n + r.value, 0)).toBe(allowed);
+    expect(allowed).toBeLessThan(await inside(one, (tx) => tx.case.count({ where: { stage: { not: "CLOSED" } } })));
   });
 });
 

@@ -37,12 +37,21 @@ export async function requireSuperAdmin(): Promise<CurrentUser> {
   return user;
 }
 
-export type BusinessUser = CurrentUser & { business: NonNullable<CurrentUser["business"]> };
+export type BusinessUser = CurrentUser & {
+  business: NonNullable<CurrentUser["business"]>;
+  /** Who is really signed in. Always use this for the log. It differs from "id" when a super admin is viewing. */
+  actorId: string;
+};
 
 export async function requireBusinessUser(): Promise<BusinessUser> {
   const user = await requireSignedIn();
-  if (user.mustChangePassword || !user.business) redirect(homeFor(user));
-  return { ...user, business: user.business };
+  if (user.mustChangePassword) redirect(homeFor(user));
+  if (user.viewing) {
+    const { business, type, roleName, roleCode, permissions, person } = user.viewing;
+    return { ...user, id: person.id, actorId: user.id, business, type, roleName, roleCode, permissions };
+  }
+  if (!user.business) redirect(homeFor(user));
+  return { ...user, actorId: user.id, business: user.business };
 }
 
 export const can = (user: Pick<CurrentUser, "permissions">, permission: Permission) => user.permissions.includes(permission);
@@ -52,7 +61,7 @@ export async function requirePermission(...anyOf: Permission[]): Promise<Busines
   const user = await requireBusinessUser();
   if (anyOf.some((p) => can(user, p))) return user;
   const request = await getRequestInfo();
-  await withBusiness(user.business.id, (tx) => writeAudit(tx, request, { businessId: user.business.id, userId: user.id, action: "page.open", result: "DENIED" }));
+  await withBusiness(user.business.id, (tx) => writeAudit(tx, request, { businessId: user.business.id, userId: user.actorId, action: "page.open", result: "DENIED" }));
   notFound();
 }
 

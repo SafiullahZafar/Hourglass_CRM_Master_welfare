@@ -9,6 +9,11 @@
   --color-canvas: #f6f8fa;
   --color-line: #dfe5eb;
   --color-muted: #51606f;
+  --color-chart-1: #008f83;
+  --color-chart-2: #e26a1c;
+  --color-chart-3: #2f6fdb;
+  --color-risk-high: #c62828;
+  --color-risk-medium: #e08a00;
   --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, "Segoe UI", sans-serif;
   --shadow-card: 0 1px 2px rgb(20 43 66 / 0.05), 0 4px 16px rgb(20 43 66 / 0.04);
   --shadow-pop: 0 16px 48px rgb(20 43 66 / 0.22);

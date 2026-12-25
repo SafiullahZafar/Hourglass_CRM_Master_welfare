@@ -20,7 +20,8 @@ const shot = async (page: Page, name: string) => {
 const enter = async (page: Page, button: string) => {
   await page.goto("/demo");
   await page.getByRole("button", { name: button }).click();
-  await expect(page).toHaveURL("/home");
+  // The first visit builds a whole workspace.
+  await expect(page).toHaveURL("/home", { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: `Hello, ${button.split(" ").pop()}` })).toBeVisible();
 };
 const noSidewaysScroll = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), page.url()).toBeLessThanOrEqual(0);
@@ -160,7 +161,7 @@ test("a call becomes a case, is assessed, reviewed, assigned and stays after a r
   await switchTo("SPECIALIST");
   await page.goto(url);
   await page.reload();
-  await expect(page.getByText(workspace).first()).toBeVisible();
+  await expect(page.getByText(workspace).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Alex Reed" })).toBeVisible();
 });
 

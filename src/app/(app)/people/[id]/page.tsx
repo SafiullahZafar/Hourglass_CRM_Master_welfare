@@ -30,7 +30,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
     const person = await tx.person.findFirst({ where: { AND: [{ id }, scope] }, select: basicPersonFields });
     if (!person) notFound();
     const sensitive = can(user, "person.sensitive") ? await tx.person.findUniqueOrThrow({ where: { id }, select: sensitiveFields }) : null;
-    await writeAudit(tx, request, { businessId: user.business.id, userId: user.id, action: "person.view", targetType: "Person", targetId: id, result: "SUCCESS" });
+    await writeAudit(tx, request, { businessId: user.business.id, userId: user.actorId, action: "person.view", targetType: "Person", targetId: id, result: "SUCCESS" });
     const edit = can(user, "person.edit");
     const hidden = <input type="hidden" name="id" value={id} />;
     const [tone, icon] = ({ SAFE: ["green", CheckCircle2], RESTRICTED: ["amber", AlertTriangle], PROHIBITED: ["red", Ban] } as const)[person.contactSafety as "SAFE"] ?? (["neutral", HelpCircle] as const);

@@ -13,7 +13,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   await connection();
   return (
     <html lang="en-GB">
-      <body className="min-h-dvh font-sans antialiased">{children}</body>
+      {/* Browser extensions add attributes to <body>. This ignores those only, not mismatches inside the page. */}
+      <body className="min-h-dvh font-sans antialiased" suppressHydrationWarning>{children}</body>
     </html>
   );
 }

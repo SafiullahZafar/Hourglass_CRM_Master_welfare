@@ -5,6 +5,7 @@ import { writeAudit, type RequestInfo } from "../audit";
 import { withSystem, type Tx } from "../db";
 import { getEnv } from "../env";
 import { ALL_PERMISSIONS, isPermission, type Permission } from "@/lib/permissions";
+import { loadView, type Viewing } from "../platform/view";
 import { clearAttempts, takeAttempt } from "../rate-limit";
 import { checkPassword, hashPassword, newPasswordSchema } from "./password";
 
@@ -31,6 +32,8 @@ export type CurrentUser = {
   roleCode: string | null;
   permissions: Permission[];
   business: { id: string; name: string; isDemo: boolean; expiresAt: Date | null } | null;
+  /** Set only for a super admin who has a business open. */
+  viewing: Viewing | null;
 };
 
 export function homeFor(user: Pick<CurrentUser, "type" | "mustChangePassword">): string {
@@ -121,6 +124,7 @@ export async function findUserByToken(token: string | undefined): Promise<Curren
     }
 
     const { user } = session;
+    const viewing = user.type === "SUPER_ADMIN" && session.viewBusinessId ? await loadView(tx, session.viewBusinessId, session.viewRoleId) : null;
     return {
       id: user.id,
       sessionId: session.id,
@@ -136,6 +140,7 @@ export async function findUserByToken(token: string | undefined): Promise<Curren
         isDemo: user.business.kind === "DEMO",
         expiresAt: user.business.expiresAt,
       },
+      viewing,
     };
   });
 }

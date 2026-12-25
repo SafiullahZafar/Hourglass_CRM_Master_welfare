@@ -27,7 +27,7 @@ export function suppress(data: Datum[]): Datum[] {
   return data.map((d) => (hidden.has(d) ? { ...d, value: null } : d));
 }
 
-const count = <T,>(rows: T[], key: (row: T) => string | null): Datum[] => {
+export const tally = <T,>(rows: T[], key: (row: T) => string | null): Datum[] => {
   const totals = new Map<string, number>();
   for (const row of rows) totals.set(key(row) ?? "Not recorded", (totals.get(key(row) ?? "Not recorded") ?? 0) + 1);
   return [...totals].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
@@ -67,11 +67,11 @@ export async function buildReports(tx: Tx, user: BusinessUser, dataset: Dataset,
     ],
     reports: [
       { key: "trend", title: "Interactions over time", note: `Each column covers about ${Math.round(step)} days`, kind: "columns", unit: "interactions", data: guard(trend) },
-      { key: "channel", title: "Interactions by channel", note: "How people got in touch", kind: "bars", unit: "interactions", data: guard(count(interactions, (i) => i.channel)) },
-      { key: "concern", title: "Cases opened by concern", note: "Each case is counted once", kind: "bars", unit: "cases", data: guard(count(opened, (c) => c.concernType)) },
-      { key: "nation", title: "Cases opened by nation", note: "Where the person lives", kind: "bars", unit: "cases", data: guard(count(opened, (c) => c.nation)) },
-      { key: "risk", title: "Cases opened by risk", note: "Risk level approved by a person", kind: "bars", unit: "cases", data: guard(count(opened, (c) => (c.riskLevel ? labelOf(RISKS, c.riskLevel) : "Not assessed yet"))) },
-      { key: "stage", title: "Open cases by stage", note: "Right now, whatever the period", kind: "bars", unit: "cases", data: guard(count(current, (c) => labelOf(STAGES, c.stage))) },
+      { key: "channel", title: "Interactions by channel", note: "How people got in touch", kind: "bars", unit: "interactions", data: guard(tally(interactions, (i) => i.channel)) },
+      { key: "concern", title: "Cases opened by concern", note: "Each case is counted once", kind: "bars", unit: "cases", data: guard(tally(opened, (c) => c.concernType)) },
+      { key: "nation", title: "Cases opened by nation", note: "Where the person lives", kind: "bars", unit: "cases", data: guard(tally(opened, (c) => c.nation)) },
+      { key: "risk", title: "Cases opened by risk", note: "Risk level approved by a person", kind: "bars", unit: "cases", data: guard(tally(opened, (c) => (c.riskLevel ? labelOf(RISKS, c.riskLevel) : "Not assessed yet"))) },
+      { key: "stage", title: "Open cases by stage", note: "Right now, whatever the period", kind: "bars", unit: "cases", data: guard(tally(current, (c) => labelOf(STAGES, c.stage))) },
       { key: "outcomes", title: "Average outcome scores, 1 to 5", note: showPairs ? `${pairs.length} closed cases with answers at both start and end` : "Not enough closed cases with answers at both start and end", kind: "bars", unit: "average",
         data: showPairs ? (["safety", "confidence", "support"] as const).flatMap((f) => [{ label: `${f[0].toUpperCase()}${f.slice(1)}, at the start`, value: outcome(0, f) }, { label: `${f[0].toUpperCase()}${f.slice(1)}, at the end`, value: outcome(1, f) }]) : [] },
     ],
@@ -110,8 +110,8 @@ async function system(tx: Tx, from: Date) {
       { label: "Refused actions", value: String(denied) }, { label: "Connection errors", value: String(runs.filter((r) => r.status === "FAILED").length) },
     ],
     reports: [
-      { key: "roles", title: "Accounts by role", note: "Active and blocked", kind: "bars", unit: "accounts", data: count(users, (u) => (u.type === "OWNER" ? "Owner" : (u.role?.name ?? "No role"))) },
-      { key: "runs", title: "Connection runs", note: "Practice runs only", kind: "bars", unit: "runs", data: count(runs, (r) => r.connector) },
+      { key: "roles", title: "Accounts by role", note: "Active and blocked", kind: "bars", unit: "accounts", data: tally(users, (u) => (u.type === "OWNER" ? "Owner" : (u.role?.name ?? "No role"))) },
+      { key: "runs", title: "Connection runs", note: "Practice runs only", kind: "bars", unit: "runs", data: tally(runs, (r) => r.connector) },
     ] satisfies Report[],
   };
 }
