@@ -1,0 +1,221 @@
+// Hourglass Safeguarding CRM demo -- Prisma schema.
+//
+// DEMO SUBSTITUTION NOTICE (see docs/build-status.md):
+// This environment has no Docker and no local PostgreSQL, so the datasource
+// below is SQLite, used as a clearly-labelled local fixture adapter. The
+// model shapes deliberately avoid Postgres-only features (no native arrays,
+// no native enums -- role/status codes are plain strings validated by the
+// app layer) so the same schema is portable to `provider = "postgresql"`
+// with no model changes, only a datasource swap. compose.yaml documents the
+// real Postgres target for when Docker is available.
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Team {
+  id    String  @id @default(uuid())
+  name  String  @unique
+  staff Staff[]
+  cases CaseRecord[]
+  inboxItems InboxItem[]
+}
+
+model Staff {
+  id           String   @id @default(uuid())
+  tenantId     String
+  email        String   @unique
+  displayName  String
+  passwordHash String
+  roleCode     String
+  teamId       String?
+  team         Team?    @relation(fields: [teamId], references: [id])
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  version      Int      @default(1)
+
+  sessions           Session[]
+  auditEvents        AuditEvent[]
+  claimedInboxItems  InboxItem[]        @relation("InboxClaimedBy")
+  interactionDrafts  InteractionDraft[]
+  interactions       Interaction[]
+
+  @@index([tenantId])
+}
+
+model Session {
+  id          String    @id @default(uuid())
+  staffId     String
+  staff       Staff     @relation(fields: [staffId], references: [id])
+  tokenDigest String    @unique
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+
+  @@index([staffId])
+}
+
+model Party {
+  id           String        @id @default(uuid())
+  tenantId     String
+  kind         String // PERSON | ORGANISATION
+  person       Person?
+  organisation Organisation?
+  masterOfPartyId String?    // when set, this party is an alias merged into another
+
+  @@index([tenantId])
+}
+
+model Person {
+  id                String   @id @default(uuid())
+  partyId           String   @unique
+  party             Party    @relation(fields: [partyId], references: [id])
+  tenantId          String
+  firstName         String?
+  lastName          String?
+  alias             String?
+  dob               DateTime?
+  phone             String?
+  email             String?
+  safeContactStatus String   @default("UNKNOWN")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  version           Int      @default(1)
+
+  @@index([tenantId, lastName])
+}
+
+model Organisation {
+  id       String  @id @default(uuid())
+  partyId  String  @unique
+  party    Party   @relation(fields: [partyId], references: [id])
+  tenantId String
+  name     String
+  active   Boolean @default(true)
+
+  @@index([tenantId])
+}
+
+model CaseRecord {
+  id          String   @id @default(uuid())
+  tenantId    String
+  reference   String   @unique
+  teamId      String
+  team        Team     @relation(fields: [teamId], references: [id])
+  stage       String   @default("OPEN")
+  concernType String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  version     Int      @default(1)
+
+  participants CaseParticipant[]
+  interactions Interaction[]
+
+  @@index([tenantId, teamId])
+}
+
+model CaseParticipant {
+  id       String     @id @default(uuid())
+  caseId   String
+  case     CaseRecord @relation(fields: [caseId], references: [id])
+  partyId  String
+  role     String // VICTIM_SURVIVOR | ALLEGED_PERPETRATOR | ENQUIRER | CONCERNED_OTHER | PROFESSIONAL | ORGANISATION
+
+  @@index([caseId])
+}
+
+model InboxItem {
+  id                String    @id @default(uuid())
+  tenantId          String
+  providerEventKey  String    @unique
+  channel           String
+  direction         String
+  receivedAt        DateTime
+  summary           String
+  status            String    @default("NEW") // NEW | CLAIMED | LOGGED | DUPLICATE
+  priority          String    @default("AMBER") // RED | AMBER | GREEN
+  teamId            String
+  team              Team      @relation(fields: [teamId], references: [id])
+  claimedByStaffId  String?
+  claimedBy         Staff?    @relation("InboxClaimedBy", fields: [claimedByStaffId], references: [id])
+  claimedAt         DateTime?
+  duplicateOfId     String?
+  duplicateReason   String?
+  createdAt         DateTime  @default(now())
+  version           Int       @default(1)
+
+  drafts InteractionDraft[]
+
+  @@index([tenantId, teamId, status])
+}
+
+model InteractionDraft {
+  id                     String    @id @default(uuid())
+  tenantId               String
+  ownerStaffId           String
+  owner                  Staff     @relation(fields: [ownerStaffId], references: [id])
+  teamId                 String
+  inboxItemId            String?
+  inboxItem              InboxItem? @relation(fields: [inboxItemId], references: [id])
+  state                  String    // JSON-serialised InteractionDraftState
+  submittedInteractionId String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  version                Int       @default(1)
+
+  @@index([ownerStaffId])
+}
+
+model Interaction {
+  id             String      @id @default(uuid())
+  tenantId       String
+  teamId         String
+  handlerStaffId String
+  handler        Staff       @relation(fields: [handlerStaffId], references: [id])
+  channel        String
+  direction      String
+  receivedAt     DateTime
+  enquiryType    String
+  domesticAbuse  String      @default("UNKNOWN")
+  anonymous      Boolean     @default(false)
+  summary        String
+  advice         String?
+  disposition    String // INTERACTION_ONLY | LINK | CREATE
+  personId       String?
+  caseId         String?
+  case           CaseRecord? @relation(fields: [caseId], references: [id])
+  createdAt      DateTime    @default(now())
+  version        Int         @default(1)
+
+  @@index([tenantId, teamId, createdAt])
+}
+
+model AuditEvent {
+  id             String   @id @default(uuid())
+  tenantId       String
+  actorStaffId   String?
+  actor          Staff?   @relation(fields: [actorStaffId], references: [id])
+  action         String
+  targetType     String?
+  targetRef      String? // pseudonymous reference only, never raw content
+  result         String // SUCCESS | DENIED
+  reasonCategory String?
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
+model CommandReceipt {
+  id                 String   @id @default(uuid())
+  idempotencyKey     String   @unique
+  operation          String
+  requestFingerprint String
+  resultRef          String?
+  createdAt          DateTime @default(now())
+}

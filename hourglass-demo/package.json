@@ -1,0 +1,23 @@
+{
+  "name": "hourglass-demo",
+  "private": true,
+  "description": "Pixora Softtech demonstration -- Safeguarding CRM for Hourglass (fictional data only)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "demo:setup": "node scripts/demo-setup.mjs",
+    "demo:reset": "node scripts/demo-reset.mjs",
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "npm run typecheck -ws --if-present",
+    "lint": "npm run lint -ws --if-present",
+    "test": "npm run test -ws --if-present",
+    "test:e2e": "node scripts/e2e-status.mjs",
+    "build": "npm run build -ws --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.6.3"
+  }
+}
