@@ -29,32 +29,73 @@ enum AuditResult {
 }
 
 model Business {
-  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name      String
-  kind      BusinessKind  @default(REAL)
-  status    AccountStatus @default(ACTIVE)
-  expiresAt DateTime?     @db.Timestamptz(3)
-  createdAt DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
-  users     User[]
-  auditLogs AuditLog[]
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name               String
+  kind               BusinessKind        @default(REAL)
+  status             AccountStatus       @default(ACTIVE)
+  expiresAt          DateTime?           @db.Timestamptz(3)
+  demoNumber         Int?                @unique
+  demoTokenHash      String?             @unique
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
+  users              User[]
+  auditLogs          AuditLog[]
+  roles              Role[]
+  counters           Counter[]
+  persons            Person[]
+  consentEvents      ConsentEvent[]
+  relationships      Relationship[]
+  cases              Case[]
+  caseParticipants   CaseParticipant[]
+  inboxItems         InboxItem[]
+  interactions       Interaction[]
+  notes              Note[]
+  assessments        Assessment[]
+  referrals          Referral[]
+  tasks              Task[]
+  outcomes           Outcome[]
+  agencys            Agency[]
+  trainingSessions   TrainingSession[]
+  bookings           Booking[]
+  agreements         Agreement[]
+  invoices           Invoice[]
+  payments           Payment[]
+  activitys          Activity[]
+  resourceEntrys     ResourceEntry[]
+  formFields         FormField[]
+  connectorRuns      ConnectorRun[]
+  governanceRequests GovernanceRequest[]
+  retentionRules     RetentionRule[]
 }
 
 model User {
-  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  businessId         String?       @db.Uuid
-  business           Business?     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId         String?             @db.Uuid
+  business           Business?           @relation(fields: [businessId], references: [id], onDelete: Cascade)
   type               UserType
   name               String
-  email              String        @unique
+  email              String              @unique
   passwordHash       String
-  mustChangePassword Boolean       @default(true)
-  status             AccountStatus @default(ACTIVE)
-  lastLoginAt        DateTime?     @db.Timestamptz(3)
-  createdAt          DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime      @updatedAt @db.Timestamptz(3)
+  mustChangePassword Boolean             @default(true)
+  status             AccountStatus       @default(ACTIVE)
+  roleId             String?             @db.Uuid
+  role               Role?               @relation(fields: [businessId, roleId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  capacity           Int                 @default(18)
+  lastLoginAt        DateTime?           @db.Timestamptz(3)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
   sessions           Session[]
+  casesOwned         Case[]              @relation("CaseOwner")
+  casesAssessing     Case[]              @relation("CaseAssessor")
+  interactions       Interaction[]
+  claimedItems       InboxItem[]
+  notes              Note[]
+  assessments        Assessment[]        @relation("Assessor")
+  reviews            Assessment[]        @relation("Reviewer")
+  tasks              Task[]
+  governance         GovernanceRequest[]
 
+  @@unique([businessId, id])
   @@index([businessId])
 }
 
@@ -96,4 +137,521 @@ model RateLimit {
   expiresAt DateTime @db.Timestamptz(3)
 
   @@index([expiresAt])
+}
+
+model Counter {
+  businessId String   @db.Uuid
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  key        String
+  value      Int
+
+  @@id([businessId, key])
+}
+
+model Role {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId  String   @db.Uuid
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  name        String
+  code        String?
+  description String   @default("")
+  permissions String[]
+  users       User[]
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, name])
+}
+
+model Person {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId       String            @db.Uuid
+  business         Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  firstName        String
+  lastName         String
+  alias            String?
+  organisation     String?
+  dob              DateTime?         @db.Date
+  phone            String?
+  email            String?
+  town             String?
+  nation           String?
+  localAuthority   String?
+  language         String            @default("English")
+  accessNeeds      String?
+  contactSafety    String            @default("UNKNOWN")
+  safeChannel      String?
+  safeWindow       String?
+  voicemailAllowed Boolean           @default(false)
+  contactNote      String?
+  gender           String?
+  ethnicity        String?
+  medical          String?
+  careNeeds        String?
+  nextOfKin        String?
+  powerOfAttorney  String?
+  participants     CaseParticipant[]
+  interactions     Interaction[]
+  consents         ConsentEvent[]
+  relationsFrom    Relationship[]    @relation("From")
+  relationsTo      Relationship[]    @relation("To")
+  tasks            Task[]
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@index([businessId, lastName])
+}
+
+model ConsentEvent {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String   @db.Uuid
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  personId   String   @db.Uuid
+  person     Person   @relation(fields: [businessId, personId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  purpose    String
+  status     String
+  note       String?
+  recordedBy String
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+}
+
+model Relationship {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String   @db.Uuid
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  fromId     String   @db.Uuid
+  from       Person   @relation("From", fields: [businessId, fromId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  toId       String   @db.Uuid
+  to         Person   @relation("To", fields: [businessId, toId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  type       String
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+}
+
+model Case {
+  id            String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId    String            @db.Uuid
+  business      Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  reference     String
+  concernType   String
+  domesticAbuse String            @default("UNKNOWN")
+  summary       String
+  priority      String            @default("AMBER")
+  riskLevel     String?
+  stage         String            @default("NEW")
+  nation        String?
+  ownerId       String?           @db.Uuid
+  owner         User?             @relation("CaseOwner", fields: [businessId, ownerId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  assessorId    String?           @db.Uuid
+  assessor      User?             @relation("CaseAssessor", fields: [businessId, assessorId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  previousId    String?           @db.Uuid
+  previous      Case?             @relation("Linked", fields: [businessId, previousId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  linked        Case[]            @relation("Linked")
+  openedAt      DateTime          @default(now()) @db.Timestamptz(3)
+  lastContactAt DateTime          @default(now()) @db.Timestamptz(3)
+  closureNote   String?
+  closedAt      DateTime?         @db.Timestamptz(3)
+  participants  CaseParticipant[]
+  interactions  Interaction[]
+  notes         Note[]
+  assessments   Assessment[]
+  referrals     Referral[]
+  tasks         Task[]
+  outcomes      Outcome[]
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, reference])
+  @@index([businessId, stage])
+  @@index([businessId, ownerId])
+}
+
+model CaseParticipant {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String   @db.Uuid
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  caseId     String   @db.Uuid
+  case       Case     @relation(fields: [businessId, caseId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  personId   String   @db.Uuid
+  person     Person   @relation(fields: [businessId, personId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  role       String
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, caseId, personId, role])
+}
+
+model InboxItem {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId    String        @db.Uuid
+  business      Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  externalKey   String
+  channel       String
+  receivedAt    DateTime      @db.Timestamptz(3)
+  sender        String
+  subject       String
+  summary       String
+  priority      String        @default("AMBER")
+  status        String        @default("NEW")
+  outOfHours    Boolean       @default(false)
+  claimedById   String?       @db.Uuid
+  claimedBy     User?         @relation(fields: [businessId, claimedById], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  duplicateOfId String?       @db.Uuid
+  duplicateOf   InboxItem?    @relation("Dup", fields: [businessId, duplicateOfId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  duplicates    InboxItem[]   @relation("Dup")
+  reason        String?
+  interactions  Interaction[]
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, externalKey])
+  @@index([businessId, status])
+}
+
+model Interaction {
+  id                 String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId         String     @db.Uuid
+  business           Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  channel            String
+  direction          String
+  receivedAt         DateTime   @db.Timestamptz(3)
+  withinRemit        Boolean
+  outsideRemitReason String?
+  enquiryType        String
+  domesticAbuse      String
+  anonymous          Boolean    @default(false)
+  summary            String
+  advice             String?
+  nation             String?
+  submissionKey      String
+  custom             Json       @default("{}")
+  personId           String?    @db.Uuid
+  person             Person?    @relation(fields: [businessId, personId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  caseId             String?    @db.Uuid
+  case               Case?      @relation(fields: [businessId, caseId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  handlerId          String     @db.Uuid
+  handler            User       @relation(fields: [businessId, handlerId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  inboxItemId        String?    @db.Uuid
+  inboxItem          InboxItem? @relation(fields: [businessId, inboxItemId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt          DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, submissionKey])
+  @@index([businessId, receivedAt])
+}
+
+model Note {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String   @db.Uuid
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  caseId     String   @db.Uuid
+  case       Case     @relation(fields: [businessId, caseId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  authorId   String   @db.Uuid
+  author     User     @relation(fields: [businessId, authorId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  body       String
+  restricted Boolean  @default(false)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+}
+
+model Assessment {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId     String    @db.Uuid
+  business       Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  caseId         String    @db.Uuid
+  case           Case      @relation(fields: [businessId, caseId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  assessorId     String    @db.Uuid
+  assessor       User      @relation("Assessor", fields: [businessId, assessorId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  reviewerId     String?   @db.Uuid
+  reviewer       User?     @relation("Reviewer", fields: [businessId, reviewerId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  version        Int
+  status         String    @default("SUBMITTED")
+  indicators     String[]
+  dashScore      Int?
+  riskLevel      String
+  priority       String
+  rationale      String
+  safetyPlan     String?
+  crimeReference String?
+  reviewDate     DateTime  @db.Date
+  reviewNote     String?
+  reviewedAt     DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, caseId, version])
+}
+
+model Referral {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String    @db.Uuid
+  business   Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  type       String
+  caseId     String    @db.Uuid
+  case       Case      @relation(fields: [businessId, caseId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  agencyId   String?   @db.Uuid
+  agency     Agency?   @relation(fields: [businessId, agencyId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  reason     String
+  priority   String    @default("AMBER")
+  status     String
+  dueAt      DateTime? @db.Timestamptz(3)
+  outcome    String?
+  assignedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@index([businessId, status])
+}
+
+model Task {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String   @db.Uuid
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  title      String
+  type       String
+  caseId     String?  @db.Uuid
+  case       Case?    @relation(fields: [businessId, caseId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  personId   String?  @db.Uuid
+  person     Person?  @relation(fields: [businessId, personId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  ownerId    String   @db.Uuid
+  owner      User     @relation(fields: [businessId, ownerId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  dueAt      DateTime @db.Timestamptz(3)
+  priority   String   @default("AMBER")
+  status     String   @default("OPEN")
+  resolution String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@index([businessId, ownerId, status])
+}
+
+model Outcome {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String   @db.Uuid
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  caseId     String   @db.Uuid
+  case       Case     @relation(fields: [businessId, caseId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  phase      String
+  safety     Int
+  confidence Int
+  support    Int
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, caseId, phase])
+}
+
+model Agency {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId  String     @db.Uuid
+  business    Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  name        String
+  service     String
+  nation      String
+  area        String
+  hours       String
+  contact     String
+  eligibility String
+  verifiedAt  DateTime   @db.Date
+  active      Boolean    @default(true)
+  referrals   Referral[]
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+}
+
+model TrainingSession {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String    @db.Uuid
+  business   Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  title      String
+  trainer    String
+  venue      String
+  startsAt   DateTime  @db.Timestamptz(3)
+  endsAt     DateTime  @db.Timestamptz(3)
+  capacity   Int
+  pricePence Int
+  bookings   Booking[]
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+}
+
+model Booking {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId   String          @db.Uuid
+  business     Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  sessionId    String          @db.Uuid
+  session      TrainingSession @relation(fields: [businessId, sessionId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  reference    String
+  organisation String
+  contactName  String
+  contactEmail String
+  seats        Int
+  status       String
+  attended     Int?
+  agreement    Agreement?
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, reference])
+}
+
+model Agreement {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId   String    @db.Uuid
+  business     Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  reference    String
+  bookingId    String    @db.Uuid
+  booking      Booking   @relation(fields: [businessId, bookingId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  organisation String
+  seats        Int
+  unitPence    Int
+  deliverables String
+  startsAt     DateTime  @db.Date
+  endsAt       DateTime  @db.Date
+  status       String    @default("DRAFT")
+  acceptedAt   DateTime? @db.Timestamptz(3)
+  invoice      Invoice?
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, bookingId])
+  @@unique([businessId, reference])
+}
+
+model Invoice {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId     String    @db.Uuid
+  business       Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  number         String
+  agreementId    String    @db.Uuid
+  agreement      Agreement @relation(fields: [businessId, agreementId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  organisation   String
+  description    String
+  quantity       Int
+  unitPence      Int
+  discountPence  Int       @default(0)
+  taxBasisPoints Int       @default(0)
+  status         String    @default("DRAFT")
+  issuedAt       DateTime? @db.Date
+  dueAt          DateTime? @db.Date
+  voidReason     String?
+  payments       Payment[]
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, agreementId])
+  @@unique([businessId, number])
+}
+
+model Payment {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId  String   @db.Uuid
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  invoiceId   String   @db.Uuid
+  invoice     Invoice  @relation(fields: [businessId, invoiceId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  reference   String
+  amountPence Int
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, reference])
+}
+
+model Activity {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String          @db.Uuid
+  business   Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  title      String
+  type       String
+  nation     String
+  location   String
+  startsAt   DateTime        @db.Timestamptz(3)
+  attendees  Int
+  resources  ResourceEntry[]
+  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+}
+
+model ResourceEntry {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String   @db.Uuid
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  activityId String   @db.Uuid
+  activity   Activity @relation(fields: [businessId, activityId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  resource   String
+  change     Int
+  reason     String
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+}
+
+model FormField {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String   @db.Uuid
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  entity     String
+  key        String
+  label      String
+  type       String
+  options    String[]
+  required   Boolean  @default(false)
+  status     String   @default("DRAFT")
+  position   Int      @default(0)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, entity, key])
+}
+
+model ConnectorRun {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String   @db.Uuid
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  connector  String
+  status     String
+  events     Int
+  detail     String
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+}
+
+model GovernanceRequest {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId       String   @db.Uuid
+  business         Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  reference        String
+  type             String
+  status           String   @default("RECEIVED")
+  identityVerified Boolean  @default(false)
+  redactionChecked Boolean  @default(false)
+  ownerId          String?  @db.Uuid
+  owner            User?    @relation(fields: [businessId, ownerId], references: [businessId, id], onDelete: NoAction, onUpdate: NoAction)
+  dueAt            DateTime @db.Date
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, reference])
+}
+
+model RetentionRule {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String   @db.Uuid
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  category   String
+  months     Int
+  hold       Boolean  @default(false)
+  holdReason String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([businessId, id])
+  @@unique([businessId, category])
 }

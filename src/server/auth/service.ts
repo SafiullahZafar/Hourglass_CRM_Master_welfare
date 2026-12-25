@@ -4,6 +4,7 @@ import { z } from "zod";
 import { writeAudit, type RequestInfo } from "../audit";
 import { withSystem, type Tx } from "../db";
 import { getEnv } from "../env";
+import { ALL_PERMISSIONS, isPermission, type Permission } from "@/lib/permissions";
 import { clearAttempts, takeAttempt } from "../rate-limit";
 import { checkPassword, hashPassword, newPasswordSchema } from "./password";
 
@@ -26,7 +27,10 @@ export type CurrentUser = {
   name: string;
   type: "SUPER_ADMIN" | "OWNER" | "EMPLOYEE";
   mustChangePassword: boolean;
-  business: { id: string; name: string } | null;
+  roleName: string;
+  roleCode: string | null;
+  permissions: Permission[];
+  business: { id: string; name: string; isDemo: boolean; expiresAt: Date | null } | null;
 };
 
 export function homeFor(user: Pick<CurrentUser, "type" | "mustChangePassword">): string {
@@ -45,9 +49,10 @@ function hasAccess(user: AccessFields): boolean {
   return user.business.status === "ACTIVE" && (!user.business.expiresAt || user.business.expiresAt > new Date());
 }
 
-async function createSession(tx: Tx, userId: string, request: RequestInfo): Promise<string> {
+export async function createSession(tx: Tx, userId: string, request: RequestInfo, latest?: Date): Promise<string> {
   const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_HOURS * 3_600_000);
+  const usual = new Date(Date.now() + SESSION_HOURS * 3_600_000);
+  const expiresAt = latest && latest < usual ? latest : usual;
   await tx.session.create({ data: { tokenHash: hashToken(token), userId, expiresAt, ...request } });
   return token;
 }
@@ -77,7 +82,7 @@ export async function login(input: unknown, request: RequestInfo, oldToken?: str
   const result = await withSystem(async (tx): Promise<LoginResult> => {
     // Read again: the account may have been blocked or changed while the password was checked.
     const user = await tx.user.findUnique({ where: { email }, include: { business: true } });
-    const allowed = passwordOk && user !== null && user.passwordHash === found?.passwordHash && hasAccess(user);
+    const allowed = passwordOk && user !== null && user.passwordHash === found?.passwordHash && hasAccess(user) && user.business?.kind !== "DEMO";
     await writeAudit(tx, request, {
       businessId: user?.businessId ?? null,
       userId: user?.id ?? null,
@@ -101,7 +106,7 @@ export async function findUserByToken(token: string | undefined): Promise<Curren
   return withSystem(async (tx) => {
     const session = await tx.session.findUnique({
       where: { tokenHash: hashToken(token) },
-      include: { user: { include: { business: true } } },
+      include: { user: { include: { business: true, role: true } } },
     });
     if (!session) return null;
 
@@ -122,7 +127,15 @@ export async function findUserByToken(token: string | undefined): Promise<Curren
       name: user.name,
       type: user.type,
       mustChangePassword: user.mustChangePassword,
-      business: user.business && { id: user.business.id, name: user.business.name },
+      roleName: user.type === "SUPER_ADMIN" ? "Super admin" : user.type === "OWNER" ? "Owner" : (user.role?.name ?? "No role yet"),
+      roleCode: user.role?.code ?? null,
+      permissions: user.type === "OWNER" ? ALL_PERMISSIONS : user.type === "EMPLOYEE" ? (user.role?.permissions ?? []).filter(isPermission) : [],
+      business: user.business && {
+        id: user.business.id,
+        name: user.business.name,
+        isDemo: user.business.kind === "DEMO",
+        expiresAt: user.business.expiresAt,
+      },
     };
   });
 }
@@ -150,6 +163,7 @@ const changePasswordSchema = z
 export type ChangePasswordResult = { ok: true; token: string; redirectTo: string } | { ok: false; message: string };
 
 export async function changePassword(user: CurrentUser, input: unknown, request: RequestInfo): Promise<ChangePasswordResult> {
+  if (user.business?.isDemo) return { ok: false, message: "Passwords cannot be changed in the demo" };
   const parsed = changePasswordSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
 

@@ -1,11 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import type { FormState } from "@/lib/form-state";
 import { getRequestInfo } from "../request";
 import { changePassword, login, logout } from "./service";
 import { clearSessionCookie, readSessionCookie, requireSignedIn, setSessionCookie } from "./session";
-
-export type FormState = { error?: string };
 
 export async function loginAction(_state: FormState, form: FormData): Promise<FormState> {
   const input = { email: form.get("email"), password: form.get("password") };

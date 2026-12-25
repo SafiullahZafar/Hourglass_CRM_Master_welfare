@@ -7,7 +7,10 @@ export type RequestInfo = { ip: string; userAgent: string };
 export type AuditEntry = {
   businessId: string | null;
   userId: string | null;
-  action: "auth.login" | "auth.logout" | "auth.rate_limited" | "auth.password_change";
+  /** A fixed name such as "case.close". Never put user text here. */
+  action: `${string}.${string}`;
+  targetType?: string;
+  targetId?: string;
   result: "SUCCESS" | "DENIED";
 };
 

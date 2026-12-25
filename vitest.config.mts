@@ -15,6 +15,6 @@ export default defineConfig({
     globalSetup: "tests/support/vitest-setup.ts",
     fileParallelism: false,
     testTimeout: 20_000,
-    env: { DATABASE_URL: appUrl, APP_URL: "http://localhost:3217", SUPER_ADMIN_REDIRECT: "/super-admin" },
+    env: { DATABASE_URL: appUrl, APP_URL: "http://localhost:3217", SUPER_ADMIN_REDIRECT: "/super-admin", DEMO_LIMIT_PER_IP: "3" },
   },
 });

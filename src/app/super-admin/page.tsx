@@ -1,43 +1,44 @@
+import { Ban, Building2, FlaskConical, Pencil, Plus, UserPlus, Users } from "lucide-react";
 import type { Metadata } from "next";
-import { AppShell } from "@/components/app-shell";
+import { ActionForm, Field, FormDialog, FormGrid } from "@/components/form";
+import { Badge, Card, Empty, PageHeader, StatGrid, StatTile, Table, Two } from "@/components/ui";
+import { formatDate } from "@/lib/dates";
+import { addOwner, createBusiness, renameBusiness, setBusinessStatus, setOwnerStatus } from "@/server/platform/actions";
 import { requireSuperAdmin } from "@/server/auth/session";
 import { withSystem } from "@/server/db";
 
-export const metadata: Metadata = { title: "Super admin" };
+export const metadata: Metadata = { title: "Businesses" };
+const OwnerFields = () => <><Field name="ownerName" label="Owner's name" maxLength={120} /><Field name="email" label="Owner's email" type="email" autoComplete="off" /><Field name="password" label="Temporary password" type="password" autoComplete="new-password" minLength={12} hint="At least 12 characters. They must change it." /></>;
+const Status = ({ id, status }: { id: string; status: string }) => <><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value={status === "ACTIVE" ? "BLOCKED" : "ACTIVE"} /></>;
 
 export default async function SuperAdminPage() {
-  const user = await requireSuperAdmin();
-  const businesses = await withSystem((tx) =>
-    tx.business.findMany({
-      where: { kind: "REAL" },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, status: true, _count: { select: { users: true } } },
-    }),
-  );
+  await requireSuperAdmin();
+  const { businesses, demos } = await withSystem(async (tx) => ({
+    businesses: await tx.business.findMany({ where: { kind: "REAL" }, orderBy: { name: "asc" }, select: { id: true, name: true, status: true, createdAt: true, _count: { select: { users: true } }, users: { where: { type: "OWNER" }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true, status: true } } } }),
+    demos: await tx.business.count({ where: { kind: "DEMO", expiresAt: { gt: new Date() } } }),
+  }));
   return (
-    <AppShell brand="Safeguarding CRM" userName={user.name} title="Businesses">
-      {businesses.length === 0 ? (
-        <p>No businesses yet.</p>
-      ) : (
-        <table className="w-full border border-slate-200 bg-white text-left">
-          <thead>
-            <tr className="border-b border-slate-200">
-              <th scope="col" className="px-4 py-3">Name</th>
-              <th scope="col" className="px-4 py-3">Status</th>
-              <th scope="col" className="px-4 py-3">Users</th>
-            </tr>
-          </thead>
-          <tbody>
-            {businesses.map((b) => (
-              <tr key={b.id} className="border-b border-slate-100 last:border-0">
-                <td className="px-4 py-3">{b.name}</td>
-                <td className="px-4 py-3">{b.status === "ACTIVE" ? "Active" : "Blocked"}</td>
-                <td className="px-4 py-3">{b._count.users}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </AppShell>
+    <>
+      <PageHeader title="Businesses" intro="Each business sees only its own data. You manage access here, not their records.">
+        <FormDialog triggerVariant="primary" trigger={<><Plus className="size-5" aria-hidden />Add business</>} title="Add a business" intro="It starts with seven roles, which the owner can change." action={createBusiness} submitLabel="Create business"><FormGrid><Field name="name" label="Business name" wide maxLength={120} /><OwnerFields /></FormGrid></FormDialog>
+      </PageHeader>
+      <StatGrid>
+        <StatTile icon={Building2} label="Active businesses" value={businesses.filter((b) => b.status === "ACTIVE").length} /><StatTile icon={Ban} label="Blocked" value={businesses.filter((b) => b.status !== "ACTIVE").length} tone="red" />
+        <StatTile icon={Users} label="Accounts" value={businesses.reduce((n, b) => n + b._count.users, 0)} tone="blue" /><StatTile icon={FlaskConical} label="Demos open now" value={demos} tone="amber" />
+      </StatGrid>
+      <Card flush>
+        <Table caption="Businesses" columns={["Name", "Status", { label: "Owners", hide: "lg" }, { label: "Accounts", hide: "md" }, { label: "Actions", hidden: true, end: true }]} empty={<Empty title="No businesses yet" icon={Building2} />}
+          rows={businesses.map((b) => ({ key: b.id, cells: [
+            <span key="n" className="font-semibold">{b.name}</span>, <Badge key="s" tone={b.status === "ACTIVE" ? "green" : "red"}>{b.status === "ACTIVE" ? "Active" : "Blocked"}</Badge>,
+            <ul key="o" className="space-y-1.5">{b.users.map((o) => <li key={o.id} className="flex items-center gap-3"><Two sub={o.email}>{o.name}</Two>{o.status !== "ACTIVE" && <Badge tone="red">Blocked</Badge>}<ActionForm action={setOwnerStatus} small variant="ghost" className="" submitLabel={o.status === "ACTIVE" ? "Block" : "Unblock"}><Status id={o.id} status={o.status} /></ActionForm></li>)}</ul>,
+            <Two key="u" sub={`Since ${formatDate(b.createdAt)}`}>{b._count.users}</Two>,
+            <span key="a" className="flex flex-wrap justify-end gap-2">
+              <FormDialog small trigger={<><Pencil className="size-4" aria-hidden />Edit</>} title={`Edit ${b.name}`} action={renameBusiness} submitLabel="Save"><input type="hidden" name="id" value={b.id} /><Field name="name" label="Business name" defaultValue={b.name} maxLength={120} /></FormDialog>
+              <FormDialog small trigger={<><UserPlus className="size-4" aria-hidden />Add owner</>} title={`Add an owner to ${b.name}`} action={addOwner} submitLabel="Add owner"><input type="hidden" name="id" value={b.id} /><OwnerFields /></FormDialog>
+              <ActionForm action={setBusinessStatus} small variant="ghost" className="" submitLabel={b.status === "ACTIVE" ? "Block" : "Unblock"}><Status id={b.id} status={b.status} /></ActionForm>
+            </span>,
+          ] }))} />
+      </Card>
+    </>
   );
 }

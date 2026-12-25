@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { ActionForm } from "@/components/action-form";
+import { ActionForm, Field } from "@/components/form";
 import { FormPage } from "@/components/form-page";
-import { TextField } from "@/components/text-field";
 import { changePasswordAction } from "@/server/auth/actions";
 import { requireSignedIn } from "@/server/auth/session";
 
@@ -18,10 +17,10 @@ export default async function ChangePasswordPage() {
           : "This signs you out on all your other devices."
       }
     >
-      <ActionForm action={changePasswordAction} submitLabel="Save new password">
-        <TextField label="Current password" name="currentPassword" type="password" autoComplete="current-password" />
-        <TextField label="New password" name="newPassword" type="password" autoComplete="new-password" minLength={12} hint="At least 12 characters." />
-        <TextField label="Repeat new password" name="confirmPassword" type="password" autoComplete="new-password" />
+      <ActionForm action={changePasswordAction} submitLabel="Save new password" full>
+        <Field label="Current password" name="currentPassword" type="password" autoComplete="current-password" />
+        <Field label="New password" name="newPassword" type="password" autoComplete="new-password" minLength={12} hint="At least 12 characters." />
+        <Field label="Repeat new password" name="confirmPassword" type="password" autoComplete="new-password" />
       </ActionForm>
     </FormPage>
   );

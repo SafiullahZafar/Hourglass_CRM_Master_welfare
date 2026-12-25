@@ -14,6 +14,6 @@ export default defineConfig({
     command: "npx next start -p 3217",
     url: "http://localhost:3217/login",
     reuseExistingServer: false,
-    env: { DATABASE_URL: appUrl, APP_URL: "http://localhost:3217", SUPER_ADMIN_REDIRECT: "/super-admin" },
+    env: { DATABASE_URL: appUrl, APP_URL: "http://localhost:3217", SUPER_ADMIN_REDIRECT: "/super-admin", DEMO_LIMIT_PER_IP: "50" },
   },
 });

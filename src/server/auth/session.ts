@@ -1,10 +1,15 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import type { Permission } from "@/lib/permissions";
+import { writeAudit } from "../audit";
+import { withBusiness } from "../db";
+import { getRequestInfo } from "../request";
 import { findUserByToken, homeFor, SESSION_HOURS, type CurrentUser } from "./service";
 
 const COOKIE = "__Host-session";
+const DEMO_COOKIE = "__Host-demo";
 const cookieOptions = { httpOnly: true, secure: true, sameSite: "lax", path: "/" } as const;
 
 export async function readSessionCookie() {
@@ -23,7 +28,7 @@ export const getCurrentUser = cache(async () => findUserByToken(await readSessio
 
 /** Any signed-in user, including one who still has to change a temporary password. */
 export async function requireSignedIn(): Promise<CurrentUser> {
-  return (await getCurrentUser()) ?? redirect("/login");
+  return (await getCurrentUser()) ?? redirect((await readDemoCookie()) ? "/demo" : "/login");
 }
 
 export async function requireSuperAdmin(): Promise<CurrentUser> {
@@ -32,8 +37,29 @@ export async function requireSuperAdmin(): Promise<CurrentUser> {
   return user;
 }
 
-export async function requireBusinessUser(): Promise<CurrentUser & { business: { id: string; name: string } }> {
+export type BusinessUser = CurrentUser & { business: NonNullable<CurrentUser["business"]> };
+
+export async function requireBusinessUser(): Promise<BusinessUser> {
   const user = await requireSignedIn();
   if (user.mustChangePassword || !user.business) redirect(homeFor(user));
   return { ...user, business: user.business };
+}
+
+export const can = (user: Pick<CurrentUser, "permissions">, permission: Permission) => user.permissions.includes(permission);
+
+/** For pages. Shows "not found" so the page does not reveal what exists. */
+export async function requirePermission(...anyOf: Permission[]): Promise<BusinessUser> {
+  const user = await requireBusinessUser();
+  if (anyOf.some((p) => can(user, p))) return user;
+  const request = await getRequestInfo();
+  await withBusiness(user.business.id, (tx) => writeAudit(tx, request, { businessId: user.business.id, userId: user.id, action: "page.open", result: "DENIED" }));
+  notFound();
+}
+
+export async function readDemoCookie() {
+  return (await cookies()).get(DEMO_COOKIE)?.value;
+}
+
+export async function setDemoCookie(token: string, expires: Date) {
+  (await cookies()).set(DEMO_COOKIE, token, { ...cookieOptions, expires });
 }

@@ -1,13 +1,18 @@
-// Creates the Hourglass business and its first owner once. Does nothing if any real business exists.
+// Creates the Hourglass business, its first owner and the seven starting roles.
 import { z } from "zod";
 import { hashPassword, newPasswordSchema } from "../src/server/auth/password";
+import { ROLE_TEMPLATES } from "../src/lib/permissions";
 import { setupDb } from "./setup-db";
 
 const db = setupDb();
 
+const roles = ROLE_TEMPLATES.map(({ code, name, description, permissions }) => ({ code, name, description, permissions }));
+
 async function main() {
   if (await db.business.count({ where: { kind: "REAL" } })) {
-    console.log("[setup:hourglass] A business already exists. Nothing changed.");
+    const missing = await db.business.findMany({ where: { kind: "REAL", roles: { none: {} } } });
+    for (const { id } of missing) await db.role.createMany({ data: roles.map((r) => ({ ...r, businessId: id })) });
+    console.log(`[setup:hourglass] Business already exists. ${missing.length ? "Starting roles added." : "Nothing changed."}`);
     return;
   }
   const { HOURGLASS_OWNER_EMAIL: email, HOURGLASS_OWNER_TEMP_PASSWORD: password } = z
@@ -17,6 +22,7 @@ async function main() {
     data: {
       name: "Hourglass",
       users: { create: { type: "OWNER", name: "Hourglass owner", email, passwordHash: await hashPassword(password) } },
+      roles: { create: roles },
     },
   });
   console.log("[setup:hourglass] Hourglass and its owner created.");

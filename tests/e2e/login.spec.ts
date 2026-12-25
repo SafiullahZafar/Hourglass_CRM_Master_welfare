@@ -4,7 +4,7 @@ import { E2E_PASSWORD } from "../support/e2e-setup";
 async function signIn(page: Page, email: string, password = E2E_PASSWORD) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
@@ -24,6 +24,7 @@ test("super admin signs in, gets a safe cookie, and sign out really ends access"
   const cookie = (await context.cookies()).find((c) => c.name === "__Host-session");
   expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
 
+  await page.getByLabel("Your account").click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/login");
   await page.goBack();

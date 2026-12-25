@@ -1,4 +1,4 @@
-# Safeguarding CRM
+# Hourglass Safeguarding CRM
 
 Next.js, TypeScript, PostgreSQL, Prisma, Tailwind and Zod.
 
@@ -28,6 +28,28 @@ The accounts are in `.env`. Never commit or share that file.
 
 To change the super admin email or password, edit `.env` and run `npm run setup:admin`.
 
+## Try the demo
+
+Open http://localhost:3300/demo, or press the demo button at the bottom of the login page. No account is needed.
+
+- Each browser gets its own workspace with made-up sample data.
+- The role menu switches between the owner and each of the seven roles.
+- A demo is deleted after 24 hours.
+- `DEMO_LIMIT_PER_IP` in `.env` sets how many demos one address can create.
+
+## Pages
+
+| Area | Pages |
+|---|---|
+| Daily work | My day, Inbox, Interactions, People, Cases, Risk assessment, Referrals, Tasks |
+| Services | Directory, Training, Agreements, Invoices, Activities |
+| Management | Workload, Reports |
+| Admin | Users and roles, Forms, Connections, Audit log, Governance |
+| Software owner | Businesses, Logs |
+
+Each role sees only the pages it has permission for. The server checks this on every request. A person
+cannot give a role that holds permissions they do not have themselves.
+
 ## Commands
 
 | Command | Purpose |
@@ -51,11 +73,17 @@ Tests use a separate database, `hourglass_test`, which is wiped on every run.
 | Phase | Status |
 |---|---|
 | 1. Setup, database, login | Done |
-| 2. Roles and permissions | Next |
-| 3. Super admin panel and logs | Not started (a read-only business list exists) |
-| 4. Business branding | Not started |
-| 5. Demo mode | Not started |
-| 6. Security check and tests | Not started |
-| Hourglass pages 02-24 | Not started in this app |
+| 2. Roles and permissions | Done |
+| 3. Super admin panel and logs | Done |
+| 4. Business branding | Name only. Logo upload is not built |
+| 5. Demo mode | Done |
+| 6. Security check and tests | Automated tests done. No outside security review |
+| Hourglass pages | Built, with the gaps below |
+
+Not built yet: business logo upload, case file attachments, merging duplicate people, teams, saved reports,
+the Odoo import wizard, draft autosave and corrections to saved notes.
+
+The connections to other systems are for practice only and send nothing. The risk indicators and outcome
+questions are samples: Hourglass must approve its own before using this with real people.
 
 `hourglass-demo/` is the earlier prototype. This app does not use it.

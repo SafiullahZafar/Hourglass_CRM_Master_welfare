@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import "@fontsource-variable/atkinson-hyperlegible-next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Safeguarding CRM", template: "%s | Safeguarding CRM" },
+  title: { default: "Hourglass Safeguarding CRM", template: "%s | Hourglass Safeguarding CRM" },
   robots: { index: false, follow: false },
 };
 

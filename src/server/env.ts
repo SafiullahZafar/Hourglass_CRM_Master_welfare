@@ -7,6 +7,7 @@ const schema = z.object({
     .string()
     .regex(/^\/(?![/\\])[\w\-/]*$/, "must be a page inside this app, such as /super-admin")
     .default("/super-admin"),
+  DEMO_LIMIT_PER_IP: z.coerce.number().int().min(1).max(1000).default(3),
   TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 });
 
