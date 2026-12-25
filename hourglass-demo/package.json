@@ -10,11 +10,11 @@
     "demo:setup": "node scripts/demo-setup.mjs",
     "demo:reset": "node scripts/demo-reset.mjs",
     "dev": "node scripts/dev.mjs",
-    "typecheck": "npm run typecheck -ws --if-present",
+    "typecheck": "npm run build --workspace packages/contracts && npm run typecheck -ws --if-present",
     "lint": "npm run lint -ws --if-present",
     "test": "npm run test -ws --if-present",
     "test:e2e": "node scripts/e2e-status.mjs",
-    "build": "npm run build -ws --if-present"
+    "build": "npm run build --workspace packages/contracts && npm run build --workspace apps/api && npm run build --workspace apps/web"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

@@ -60,6 +60,9 @@ function run(cmd, args, cwd) {
   }
 }
 
+log("Building shared contracts package...");
+run("npm", ["run", "build", "--workspace", "packages/contracts"], root);
+
 log("Generating Prisma client...");
 run("npx", ["prisma", "generate", "--schema", "prisma/schema.prisma"], apiDir);
 

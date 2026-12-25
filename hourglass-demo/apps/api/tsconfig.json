@@ -8,10 +8,7 @@
     "skipLibCheck": true,
     "outDir": "dist",
     "rootDir": "src",
-    "resolveJsonModule": true,
-    "paths": {
-      "@hourglass/contracts": ["../../packages/contracts/src/index.ts"]
-    }
+    "resolveJsonModule": true
   },
   "include": ["src"]
 }

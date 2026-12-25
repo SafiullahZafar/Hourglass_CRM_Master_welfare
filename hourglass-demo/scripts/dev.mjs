@@ -19,6 +19,12 @@ function spawnWorkspace(name, scriptArgs) {
   return child;
 }
 
+console.log("[dev] Building shared contracts package...");
+const buildContracts = spawn("npm", ["run", "build", "--workspace", "packages/contracts"], { cwd: root, stdio: "inherit", shell: isWin });
+await new Promise((resolve, reject) => {
+  buildContracts.on("exit", (code) => (code === 0 ? resolve(null) : reject(new Error(`contracts build failed (${code})`))));
+});
+
 console.log("[dev] Starting apps/api on 127.0.0.1:4000 and apps/web on 127.0.0.1:5173");
 const api = spawnWorkspace("apps/api");
 const web = spawnWorkspace("apps/web");

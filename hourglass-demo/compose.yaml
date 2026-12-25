@@ -1,0 +1,25 @@
+# Real Postgres target for this demo. NOT exercised in this build -- the current
+# development environment has no Docker, so increment 1 ran on the SQLite fallback
+# documented in docs/build-status.md. Bring this up with `docker compose up -d`
+# once Docker is available, then set DEMO_DB_BACKEND=postgres and the DATABASE_URL
+# below in .env, and re-run `npm run demo:setup`.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hourglass_demo
+      POSTGRES_PASSWORD: hourglass_demo
+      POSTGRES_DB: hourglass_demo
+    ports:
+      - "55432:5432"
+    volumes:
+      - hourglass_demo_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hourglass_demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  hourglass_demo_pg:
