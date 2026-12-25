@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BusinessKind {
+  REAL
+  DEMO
+}
+
+enum AccountStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum UserType {
+  SUPER_ADMIN
+  OWNER
+  EMPLOYEE
+}
+
+enum AuditResult {
+  SUCCESS
+  DENIED
+}
+
+model Business {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  kind      BusinessKind  @default(REAL)
+  status    AccountStatus @default(ACTIVE)
+  expiresAt DateTime?     @db.Timestamptz(3)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+  users     User[]
+  auditLogs AuditLog[]
+}
+
+model User {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId         String?       @db.Uuid
+  business           Business?     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  type               UserType
+  name               String
+  email              String        @unique
+  passwordHash       String
+  mustChangePassword Boolean       @default(true)
+  status             AccountStatus @default(ACTIVE)
+  lastLoginAt        DateTime?     @db.Timestamptz(3)
+  createdAt          DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @db.Timestamptz(3)
+  sessions           Session[]
+
+  @@index([businessId])
+}
+
+model Session {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tokenHash  String   @unique
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ip         String
+  userAgent  String
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String?     @db.Uuid
+  business   Business?   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  userId     String?     @db.Uuid
+  action     String
+  targetType String?
+  targetId   String?
+  result     AuditResult
+  ip         String
+  userAgent  String
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([businessId, createdAt])
+  @@index([createdAt])
+}
+
+model RateLimit {
+  key       String   @id
+  count     Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}

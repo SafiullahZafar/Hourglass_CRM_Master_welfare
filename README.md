@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Safeguarding CRM
 
-## Getting Started
+Next.js, TypeScript, PostgreSQL, Prisma, Tailwind and Zod.
 
-First, run the development server:
+## Run it
+
+You need Node.js 22 and PostgreSQL 16 installed.
 
 ```bash
+npm install
+npm run setup
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3300.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`npm run setup` creates `.env` with random passwords and a private database in `.local-db/` (port 5433,
+this computer only). It does not touch any other PostgreSQL server. It is safe to run again.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Sign in
 
-## Learn More
+The accounts are in `.env`. Never commit or share that file.
 
-To learn more about Next.js, take a look at the following resources:
+| Account | Settings in `.env` | Opens |
+|---|---|---|
+| Super admin | `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` | `SUPER_ADMIN_REDIRECT` |
+| Hourglass owner | `HOURGLASS_OWNER_EMAIL`, `HOURGLASS_OWNER_TEMP_PASSWORD` | Change password, then My day |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+To change the super admin email or password, edit `.env` and run `npm run setup:admin`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Commands
 
-## Deploy on Vercel
+| Command | Purpose |
+|---|---|
+| `npm test` | Database, login and data separation tests |
+| `npm run test:e2e` | Builds the app and tests it in a browser (first run `npx playwright install chromium`) |
+| `npm run typecheck`, `npm run lint` | Code checks |
+| `npm run db:start`, `npm run db:stop` | Start or stop the private database |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Tests use a separate database, `hourglass_test`, which is wiped on every run.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Putting it on a server
+
+- Set `LOCAL_DB="false"` and use a managed PostgreSQL. Give the `hourglass_app` role a password.
+- Use HTTPS. The login cookie is not sent over plain HTTP, except on localhost.
+- Put the app behind a reverse proxy and set `TRUSTED_PROXY_HOPS`, or logs and IP limits cannot see real addresses.
+- Give the running app `DATABASE_URL` only, not `DATABASE_MIGRATION_URL`.
+
+## Progress
+
+| Phase | Status |
+|---|---|
+| 1. Setup, database, login | Done |
+| 2. Roles and permissions | Next |
+| 3. Super admin panel and logs | Not started (a read-only business list exists) |
+| 4. Business branding | Not started |
+| 5. Demo mode | Not started |
+| 6. Security check and tests | Not started |
+| Hourglass pages 02-24 | Not started in this app |
+
+`hourglass-demo/` is the earlier prototype. This app does not use it.

@@ -1,0 +1,35 @@
+import "server-only";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient, type Prisma } from "@/generated/prisma/client";
+import { getEnv } from "./env";
+
+const store = globalThis as unknown as { hourglassDb?: PrismaClient };
+
+function client() {
+  return (store.hourglassDb ??= new PrismaClient({
+    adapter: new PrismaPg({ connectionString: getEnv().DATABASE_URL }),
+  }));
+}
+
+export type Tx = Prisma.TransactionClient;
+
+/** Runs queries that can only see and change one business. The ID must come from the session. */
+export function withBusiness<T>(businessId: string, work: (tx: Tx) => Promise<T>): Promise<T> {
+  return client().$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('app.business_id', ${businessId}, true)`;
+    return work(tx);
+  });
+}
+
+/** Sees every business. Only for login, sessions, super admin and cleanup code. */
+export function withSystem<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
+  return client().$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('app.system', 'on', true)`;
+    return work(tx);
+  });
+}
+
+/** No scope: row-level security hides all business data. */
+export function unscoped() {
+  return client();
+}
