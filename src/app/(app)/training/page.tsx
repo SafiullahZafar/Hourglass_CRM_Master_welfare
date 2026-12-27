@@ -33,9 +33,9 @@ export default async function TrainingPage({ searchParams }: { searchParams: Sea
               <Card key={s.id} flush title={s.title} action={
                 <FormDialog small trigger="Book seats" title={`Book: ${s.title}`} intro={`${s.capacity - taken} of ${s.capacity} seats are free, at ${money(s.pricePence)} each.`} action={addBooking} submitLabel="Book seats"><input type="hidden" name="sessionId" value={s.id} />
                   <FormGrid><Field name="organisation" label="Organisation" wide maxLength={120} /><Field name="contactName" label="Contact name" /><Field name="contactEmail" label="Contact email" type="email" /><Field name="seats" label="Seats" type="number" min={1} defaultValue={1} /><Check name="waitlist" label="Use the waiting list if it is full" wide /></FormGrid></FormDialog>}>
-                <div className="flex flex-wrap items-center gap-x-8 gap-y-2 border-b border-line bg-slate-50 px-5 py-3 text-muted">
+                <div className="flex flex-wrap items-center gap-x-8 gap-y-2 border-b border-line bg-zinc-50 px-5 py-3 text-muted">
                   <span className="flex items-center gap-2"><CalendarDays className="size-4" aria-hidden />{formatDateTime(s.startsAt)}</span><span className="flex items-center gap-2"><MapPin className="size-4" aria-hidden />{s.venue}</span><span className="flex items-center gap-2"><User className="size-4" aria-hidden />{s.trainer}</span>
-                  <span className="text-navy"><Meter value={taken} max={s.capacity} label={`${taken} of ${s.capacity} seats taken`} /></span>
+                  <span className="text-ink"><Meter value={taken} max={s.capacity} label={`${taken} of ${s.capacity} seats taken`} /></span>
                 </div>
                 <Table caption={`Bookings for ${s.title}`} columns={["Organisation", { label: "Contact", hide: "lg" }, "Seats", { label: "Status", hide: "md" }, { label: "Action", hidden: true, end: true }]} empty={<p className="px-5 py-6 text-muted">No bookings yet.</p>}
                   rows={s.bookings.map((b) => ({ key: b.id, cells: [

@@ -45,9 +45,9 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
             {agencies.map((a) => {
               const old = daysSince(a.verifiedAt) > 365;
               return (
-                <li key={a.id} className={`flex flex-col rounded-2xl border border-line bg-white p-5 shadow-card ${a.active ? "" : "bg-slate-50"}`}>
+                <li key={a.id} className={`flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-card ${a.active ? "" : "bg-zinc-50"}`}>
                   <div className="mb-1 flex items-start justify-between gap-3"><h2 className="text-lg font-bold leading-snug">{a.name}</h2>{!a.active && <Badge>Not in use</Badge>}</div>
-                  <p className="mb-4 font-semibold text-teal">{a.service}</p>
+                  <p className="mb-4 font-semibold text-ink">{a.service}</p>
                   <ul className="flex-1 space-y-2 text-muted">
                     <li className="flex gap-2.5"><MapPin className="mt-1 size-4 shrink-0" aria-hidden />{a.area}, {a.nation}</li><li className="flex gap-2.5"><Clock className="mt-1 size-4 shrink-0" aria-hidden />{a.hours}</li>
                     <li className="flex gap-2.5"><Mail className="mt-1 size-4 shrink-0" aria-hidden /><span className="min-w-0 break-words">{a.contact}</span></li><li className="flex gap-2.5"><UserCheck className="mt-1 size-4 shrink-0" aria-hidden />{a.eligibility}</li>

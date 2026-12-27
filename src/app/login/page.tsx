@@ -22,7 +22,7 @@ export default async function LoginPage() {
         <div className="mt-10 border-t border-line pt-8">
           <p className="font-bold">Just looking around?</p>
           <p className="mb-4 mt-1 text-muted">Open a private demo with made-up data. No account needed.</p>
-          <Link href="/demo" className={`${button("secondary")} w-full`}><FlaskConical className="size-5 text-teal" aria-hidden />Try demo</Link>
+          <Link href="/demo" className={`${button("secondary")} w-full`}><FlaskConical className="size-5" aria-hidden />Try demo</Link>
         </div>
       }
     >

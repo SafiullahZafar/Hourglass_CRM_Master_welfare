@@ -14,10 +14,10 @@ export function ViewSwitcher({ businessId, current, roles }: { businessId: strin
     start(async () => { const result = await openBusiness({}, form); setError(result?.error); });
   }
   return (
-    <label className="flex items-center gap-2 text-sm font-semibold">
+    <label className="flex items-center gap-2 text-sm font-semibold text-ink">
       {error && <span role="alert">{error}</span>}
       {pending ? "Switching…" : "Viewing as"}
-      <select value={current} disabled={pending} onChange={(e) => change(e.target.value)} className="rounded-md border border-white/40 bg-white px-2 py-1.5 text-navy">
+      <select value={current} disabled={pending} onChange={(e) => change(e.target.value)} className="rounded-xl border border-ink/25 bg-ink/10 px-2.5 py-1.5 text-ink font-semibold text-sm hover:bg-ink/15 transition-colors">
         <option value="">Owner</option>
         {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
       </select>

@@ -27,9 +27,9 @@ export function PersonPicker({ name, label }: { name: string; label: string }) {
       <input type="hidden" name={name} value={chosen?.href.split("/").pop() ?? ""} />
       <label htmlFor={id} className="mb-1.5 block font-semibold">{label}</label>
       {chosen ? (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-teal bg-teal-soft px-4 py-3">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-brand bg-brand-soft px-4 py-3">
           <span><span className="block font-semibold">{chosen.title}</span><span className="text-sm text-muted">{chosen.sub}</span></span>
-          <button type="button" className="rounded font-semibold text-teal hover:underline" onClick={() => setChosen(undefined)}>Change</button>
+          <button type="button" className="rounded font-semibold text-ink underline underline-offset-4 decoration-brand hover:decoration-2 transition-all" onClick={() => setChosen(undefined)}>Change</button>
         </div>
       ) : (
         <>
@@ -39,13 +39,13 @@ export function PersonPicker({ name, label }: { name: string; label: string }) {
           </span>
           {term.length >= 2 && (
             <ul className="mt-2 max-h-60 overflow-y-auto rounded-lg border border-line" aria-label="Matching people">
-              {hits.map((h) => <li key={h.href}><button type="button" onClick={() => setChosen(h)} className="block w-full px-4 py-2.5 text-left hover:bg-teal-soft"><span className="block font-semibold">{h.title}</span><span className="text-sm text-muted">{h.sub}</span></button></li>)}
+            {hits.map((h) => <li key={h.href}><button type="button" onClick={() => setChosen(h)} className="block w-full px-4 py-2.5 text-left hover:bg-brand-soft transition-colors"><span className="block font-semibold">{h.title}</span><span className="text-sm text-muted">{h.sub}</span></button></li>)}
               {!hits.length && <li className="px-4 py-3 text-muted">No match yet</li>}
             </ul>
           )}
         </>
       )}
-      {error && <p id={`${id}-error`} className="mt-1.5 text-sm font-semibold text-red-800">{error}</p>}
+      {error && <p id={`${id}-error`} className="mt-1.5 text-sm font-semibold text-red-700">{error}</p>}
     </div>
   );
 }

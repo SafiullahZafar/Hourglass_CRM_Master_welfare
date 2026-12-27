@@ -23,8 +23,8 @@ export default async function ConnectionsPage() {
           const last = runs.find((r) => r.connector === name);
           const Icon = icons[name];
           return (
-            <li key={name} className="flex flex-col rounded-2xl border border-line bg-white p-5 shadow-card">
-              <div className="mb-4 flex items-start justify-between"><span className="flex size-11 items-center justify-center rounded-xl bg-teal-soft text-teal"><Icon className="size-5" aria-hidden /></span><Badge tone={!last ? "neutral" : last.status === "SUCCESS" ? "green" : "red"}>{!last ? "Not run yet" : last.status === "SUCCESS" ? "Practice run worked" : "Practice run failed"}</Badge></div>
+            <li key={name} className="flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-card">
+              <div className="mb-4 flex items-start justify-between"><span className="flex size-11 items-center justify-center rounded-xl bg-brand-soft text-ink"><Icon className="size-5" aria-hidden /></span><Badge tone={!last ? "neutral" : last.status === "SUCCESS" ? "green" : "red"}>{!last ? "Not run yet" : last.status === "SUCCESS" ? "Practice run worked" : "Practice run failed"}</Badge></div>
               <h2 className="text-lg font-bold">{name}</h2><p className="text-muted">{purpose}</p>
               <p className="mb-5 mt-3 flex-1 text-sm text-muted">{last ? `${formatDateTime(last.createdAt)}. ${last.detail}` : "Run a practice to see the result here."}</p>
               <ActionForm action={runConnector} small variant="secondary" submitLabel={last?.status === "FAILED" ? "Try again" : "Practice run"} className=""><input type="hidden" name="connector" value={name} /></ActionForm>

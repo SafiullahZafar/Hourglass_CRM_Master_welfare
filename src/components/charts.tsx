@@ -10,7 +10,7 @@ const paint: Record<ChartTone, { stroke: string; fill: string; dot: string }> = 
   high: { stroke: "stroke-risk-high", fill: "fill-risk-high", dot: "bg-risk-high" },
   medium: { stroke: "stroke-risk-medium", fill: "fill-risk-medium", dot: "bg-risk-medium" },
   standard: { stroke: "stroke-chart-3", fill: "fill-chart-3", dot: "bg-chart-3" },
-  none: { stroke: "stroke-slate-400", fill: "fill-slate-400", dot: "bg-slate-400" },
+  none: { stroke: "stroke-zinc-400", fill: "fill-zinc-400", dot: "bg-zinc-400" },
 };
 
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -53,17 +53,17 @@ export function TrendChart({ labels, series, heading }: { labels: string[]; seri
                   );
                 })}
               </svg>
-              {series.map((s) => <circle key={s.name} cx={`${x(labels.length - 1)}%`} cy={`${y(s.values.at(-1)!)}%`} r="4.5" strokeWidth="2" className={`${paint[s.tone].fill} stroke-white`} />)}
+              {series.map((s) => <circle key={s.name} cx={`${x(labels.length - 1)}%`} cy={`${y(s.values.at(-1)!)}%`} r="4.5" strokeWidth="2" className={`${paint[s.tone].fill} stroke-canvas`} />)}
             </svg>
             <div className="absolute inset-0 flex">
               {labels.map((label, i) => (
                 <div key={label} tabIndex={0} role="img" aria-label={`${label}: ${series.map((s) => `${s.values[i]} ${s.name.toLowerCase()}`).join(", ")}`} className="group relative flex-1 rounded">
                   <svg className="size-full overflow-visible opacity-0 group-hover:opacity-100 group-focus:opacity-100" aria-hidden="true">
-                    <line x1="50%" x2="50%" y1="0" y2="100%" className="stroke-slate-400" />
-                    {series.map((s) => <circle key={s.name} cx="50%" cy={`${y(s.values[i])}%`} r="4.5" strokeWidth="2" className={`${paint[s.tone].fill} stroke-white`} />)}
+                    <line x1="50%" x2="50%" y1="0" y2="100%" className="stroke-zinc-300" />
+                    {series.map((s) => <circle key={s.name} cx="50%" cy={`${y(s.values[i])}%`} r="4.5" strokeWidth="2" className={`${paint[s.tone].fill} stroke-canvas`} />)}
                   </svg>
-                  <div aria-hidden className={`pointer-events-none absolute top-0 z-10 hidden whitespace-nowrap rounded-lg bg-navy px-3 py-2 text-sm text-white shadow-pop group-hover:block group-focus:block ${i < labels.length / 2 ? "left-full" : "right-full"}`}>
-                    <p className="mb-1 text-slate-300">{label}</p>
+                  <div aria-hidden className={`pointer-events-none absolute top-0 z-10 hidden whitespace-nowrap rounded-xl bg-ink px-3 py-2 text-sm text-white shadow-pop group-hover:block group-focus:block ${i < labels.length / 2 ? "left-full" : "right-full"}`}>
+                    <p className="mb-1 text-zinc-400">{label}</p>
                     {series.map((s) => <p key={s.name} className="flex items-center gap-2"><span className={`h-1 w-3 rounded-full ${paint[s.tone].dot}`} /><strong>{s.values[i]}</strong>{s.name}</p>)}
                   </div>
                 </div>
@@ -81,7 +81,7 @@ export function TrendChart({ labels, series, heading }: { labels: string[]; seri
 function ChartTable({ heading, columns, rows }: { heading: string; columns: string[]; rows: (string | number)[][] }) {
   return (
     <details className="no-print mt-4">
-      <summary className="inline-block rounded text-sm font-semibold text-teal hover:underline">Show as a table</summary>
+      <summary className="inline-block rounded text-sm font-semibold text-ink underline underline-offset-4 decoration-brand hover:decoration-2 transition-all">Show as a table</summary>
       <table className="mt-3 w-full text-left text-sm tabular-nums">
         <thead><tr>{[heading, ...columns].map((c) => <th key={c} scope="col" className="py-1 pr-4 font-semibold text-muted">{c}</th>)}</tr></thead>
         <tbody>{rows.map((r) => <tr key={r[0]} className="border-t border-line">{r.map((c, i) => <td key={i} className="py-1.5 pr-4">{c}</td>)}</tr>)}</tbody>
@@ -132,5 +132,9 @@ export function Sparkline({ values }: { values: number[] }) {
 }
 
 export const SectionTitle = ({ children, note }: { children: ReactNode; note?: string }) => (
-  <div className="mb-3 mt-8 flex flex-wrap items-baseline gap-x-3"><h2 className="text-xl font-bold">{children}</h2>{note && <p className="text-sm text-muted">{note}</p>}</div>
+  <div className="mb-4 mt-10 flex flex-wrap items-center gap-x-3 border-b border-line pb-3">
+    <span className="mr-1 inline-block h-5 w-1 rounded-full bg-brand" aria-hidden />
+    <h2 className="text-lg font-bold text-ink">{children}</h2>
+    {note && <p className="text-sm text-muted">{note}</p>}
+  </div>
 );

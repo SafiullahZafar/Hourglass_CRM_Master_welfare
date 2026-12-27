@@ -51,7 +51,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
             {roles.map((r) => {
               const own = people.find((p) => p.id === user.id)?.roleId === r.id;
               return (
-                <li key={r.id} className="flex flex-col rounded-2xl border border-line bg-white p-5 shadow-card">
+                <li key={r.id} className="flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-card">
                   <h2 className="text-lg font-bold">{r.name}</h2><p className="mt-1 flex-1 text-muted">{r.description}</p>
                   <p className="my-4 flex flex-wrap gap-2"><Badge tone="teal">{r.permissions.length} permissions</Badge><Badge>{r._count.users} employee{r._count.users === 1 ? "" : "s"}</Badge></p>
                   <div className="flex flex-wrap items-start gap-2 border-t border-line pt-4">

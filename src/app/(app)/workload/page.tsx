@@ -29,12 +29,12 @@ export default async function WorkloadPage() {
             const high = own.filter((c) => c.riskLevel === "HIGH").length;
             const late = overdue.find((x) => x.ownerId === o.id)?._count ?? 0;
             return (
-              <details key={o.id} className="group overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-                <summary className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 hover:bg-slate-50">
+              <details key={o.id} className="group overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+                <summary className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 hover:bg-zinc-50">
                   <span className="flex min-w-60 flex-1 items-center gap-3"><Avatar name={o.name} /><span><span className="block font-bold">{o.name}</span><span className="block text-sm text-muted">{o.role?.name}</span></span></span>
                   <Meter value={o.open} max={o.capacity} label={`${o.open} of ${o.capacity} cases`} />
                   <span className="flex flex-wrap gap-2">{high > 0 && <Badge tone="red">{high} high risk</Badge>}{late > 0 && <Badge tone="amber">{late} overdue</Badge>}<Badge>{assessing.find((x) => x.assessorId === o.id)?._count ?? 0} assessments</Badge></span>
-                  <span className="font-semibold text-teal"><span className="group-open:hidden">Show cases</span><span className="hidden group-open:inline">Hide cases</span></span>
+                  <span className="font-semibold text-ink"><span className="group-open:hidden">Show cases</span><span className="hidden group-open:inline">Hide cases</span></span>
                 </summary>
                 <div className="border-t border-line">
                   <Table caption={`Cases for ${o.name}`} columns={["Case", { label: "Concern", hide: "md" }, { label: "Open for", hide: "md" }, { label: "Move", hidden: true, end: true }]} empty={<p className="px-5 py-6 text-muted">No active cases.</p>}

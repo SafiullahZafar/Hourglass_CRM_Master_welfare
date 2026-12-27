@@ -13,10 +13,10 @@ type Props = {
 
 function Step({ number, title, note, children }: { number: number; title: string; note: string; children: React.ReactNode }) {
   return (
-    <fieldset className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
+    <fieldset className="rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6">
       <legend className="sr-only">{title}</legend>
       <div className="mb-5 flex items-center gap-3.5" aria-hidden>
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-teal font-bold text-white">{number}</span>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand text-ink font-bold">{number}</span>
         <span><span className="block text-xl font-bold">{title}</span><span className="text-muted">{note}</span></span>
       </div>
       <FormGrid>{children}</FormGrid>
@@ -28,8 +28,8 @@ function Pick({ name, value, onChange, options }: { name: string; value: string;
   return (
     <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
       {options.map(([v, label, hint]) => (
-        <label key={v} className="flex cursor-pointer gap-3 rounded-xl border border-line p-4 hover:border-teal has-checked:border-teal has-checked:bg-teal-soft">
-          <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} className="mt-1 size-4 shrink-0 accent-teal" />
+        <label key={v} className="flex cursor-pointer gap-3 rounded-xl border border-line p-4 hover:border-brand has-checked:border-brand has-checked:bg-brand-soft transition-all">
+          <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} className="mt-1 size-4 shrink-0 accent-ink" />
           <span><span className="block font-semibold">{label}</span><span className="text-sm text-muted">{hint}</span></span>
         </label>
       ))}

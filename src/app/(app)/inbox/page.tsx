@@ -42,7 +42,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Search
                 {rows.map((r) => (
                   <li key={r.id} className="border-b border-line last:border-0">
                     <Link href={`/inbox${query({ status, channel, priority, item: r.id })}`} scroll={false} aria-current={r.id === selected.id ? "true" : undefined}
-                      className={`block border-l-4 px-4 py-3.5 ${r.id === selected.id ? "border-teal bg-teal-soft/60" : "border-transparent hover:bg-slate-50"}`}>
+                      className={`block border-l-4 px-4 py-3.5 transition-colors ${r.id === selected.id ? "border-brand bg-brand-soft/60" : "border-transparent hover:bg-zinc-50"}`}>
                       <span className="flex items-start justify-between gap-3"><span className="font-semibold">{r.subject}</span><PriorityBadge value={r.priority} /></span>
                       <span className="mt-1 flex items-center gap-2 text-sm text-muted">{r.outOfHours && <Moon className="size-3.5" aria-label="Out of hours" />}{r.channel}, {r.sender}, {ago(r.receivedAt)}</span>
                     </Link>

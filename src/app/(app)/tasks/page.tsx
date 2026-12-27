@@ -59,14 +59,14 @@ export default async function TasksPage({ searchParams }: { searchParams: Search
               {days.map((d) => {
                 const items = rows.filter((t) => toDateInput(t.dueAt) === d);
                 return (
-                  <section key={d} className={`min-w-0 rounded-2xl border bg-white p-3 lg:min-h-80 ${d === today ? "border-teal ring-1 ring-teal" : "border-line"} ${items.length ? "" : "max-lg:hidden"}`}>
-                    <h3 className="mb-3 flex items-baseline justify-between px-1"><span className="font-semibold">{weekday.format(new Date(`${d}T00:00:00Z`))}</span><span className={d === today ? "rounded-full bg-teal px-2 font-bold text-white" : "text-muted"}>{Number(d.slice(8))}</span></h3>
+                  <section key={d} className={`min-w-0 rounded-2xl border bg-surface p-3 lg:min-h-80 ${d === today ? "border-brand ring-1 ring-brand" : "border-line"} ${items.length ? "" : "max-lg:hidden"}`}>
+                    <h3 className="mb-3 flex items-baseline justify-between px-1"><span className="font-semibold">{weekday.format(new Date(`${d}T00:00:00Z`))}</span><span className={d === today ? "rounded-full bg-brand px-2 font-bold text-ink" : "text-muted"}>{Number(d.slice(8))}</span></h3>
                     <ul className="space-y-2">
                       {items.map((t) => {
                         const late = t.status === "OPEN" && t.dueAt < now;
                         const body = <><span className="block text-sm font-bold">{toLocalInput(t.dueAt).slice(11)}{late && ", overdue"}{t.status === "DONE" && ", done"}</span><span className="block text-sm">{t.title}</span>{team && <span className="mt-1 block text-sm text-muted">{t.owner.name}</span>}</>;
-                        const style = `block break-words rounded-lg px-2.5 py-2 ${late ? "bg-red-50 text-red-900" : t.status === "DONE" ? "bg-slate-100" : "bg-teal-soft"}`;
-                        return <li key={t.id}>{t.case ? <Link href={`/cases/${t.case.id}?tab=${can(user, "case.detail") ? "tasks" : "overview"}`} className={`${style} hover:ring-2 hover:ring-teal`}>{body}</Link> : <div className={style}>{body}</div>}</li>;
+                        const style = `block break-words rounded-xl px-2.5 py-2 ${late ? "bg-red-100 text-red-900" : t.status === "DONE" ? "bg-zinc-100" : "bg-brand-soft"}`;
+                        return <li key={t.id}>{t.case ? <Link href={`/cases/${t.case.id}?tab=${can(user, "case.detail") ? "tasks" : "overview"}`} className={`${style} hover:ring-2 hover:ring-brand`}>{body}</Link> : <div className={style}>{body}</div>}</li>;
                       })}
                     </ul>
                   </section>

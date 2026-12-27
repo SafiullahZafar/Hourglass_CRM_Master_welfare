@@ -28,16 +28,22 @@ function Nav({ groups, counts = {}, user }: MenuProps) {
   const current = groups.flatMap((g) => g.items).map((i) => i.href).filter((h) => path === h || path.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0];
   return (
     <>
-    <nav aria-label="Main" className="mt-3 flex-1 overflow-y-auto border-t border-white/10 px-3 pb-6 [scrollbar-color:var(--color-navy-light)_transparent] [scrollbar-width:thin]">
+    <nav aria-label="Main" className="mt-3 flex-1 overflow-y-auto border-t border-sidebar-border px-3 pb-6 [scrollbar-color:theme(colors.zinc.700)_transparent] [scrollbar-width:thin]">
       {groups.map((g) => (
-        <div key={g.group} className="mt-4">
-          <h2 className="mb-1 px-3 text-sm font-semibold text-slate-400">{g.group}</h2>
+        <div key={g.group} className="mt-5">
+          <h2 className="mb-1.5 px-3 text-xs font-bold uppercase tracking-widest text-zinc-500">{g.group}</h2>
           <ul className="space-y-0.5">
             {g.items.map((i) => (
               <li key={i.href}>
                 <Link href={i.href} aria-current={current === i.href ? "page" : undefined}
-                  className={`flex min-h-10 items-center gap-3 rounded-lg px-3 font-medium transition-colors focus-visible:outline-white ${current === i.href ? "bg-teal text-white shadow-sm" : "text-slate-200 hover:bg-white/10 hover:text-white"}`}>
-                  <NavIcon href={i.href} />{i.label}{counts[i.href]?.count > 0 && <span className="ml-auto rounded-full bg-white/15 px-2 text-sm font-semibold text-white">{counts[i.href].count}<span className="sr-only"> {counts[i.href].what}</span></span>}
+                  className={`flex min-h-10 items-center gap-3 rounded-xl px-3 font-medium transition-all focus-visible:outline-brand ${current === i.href ? "bg-brand text-ink shadow-sm font-semibold" : "text-zinc-300 hover:bg-sidebar-hover hover:text-white"}`}>
+                  <NavIcon href={i.href} />
+                  {i.label}
+                  {counts[i.href]?.count > 0 && (
+                    <span className={`ml-auto rounded-full px-2 text-xs font-bold ${current === i.href ? "bg-ink/15 text-ink" : "bg-brand/20 text-brand"}`}>
+                      {counts[i.href].count}<span className="sr-only"> {counts[i.href].what}</span>
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}
@@ -45,9 +51,13 @@ function Nav({ groups, counts = {}, user }: MenuProps) {
         </div>
       ))}
     </nav>
-    <div className="flex items-center gap-3 border-t border-white/10 px-5 py-4 text-white">
+    <div className="flex items-center gap-3 border-t border-sidebar-border px-5 py-4">
       <Avatar name={user.name} light />
-      <p className="min-w-0 leading-tight"><span className="block truncate font-semibold">{user.name}</span><span className="block truncate text-sm text-slate-300">{user.role}</span><span className="block truncate text-sm text-slate-400">{user.place}</span></p>
+      <p className="min-w-0 leading-tight">
+        <span className="block truncate font-semibold text-white">{user.name}</span>
+        <span className="block truncate text-sm text-zinc-400">{user.role}</span>
+        <span className="block truncate text-sm text-zinc-500">{user.place}</span>
+      </p>
     </div>
     </>
   );
@@ -55,8 +65,8 @@ function Nav({ groups, counts = {}, user }: MenuProps) {
 
 export function Sidebar(menu: MenuProps) {
   return (
-    <aside className="no-print sticky top-0 hidden h-dvh w-68 shrink-0 flex-col bg-navy lg:flex">
-      <div className="px-5 pt-5"><Logo light /></div>
+    <aside className="no-print sticky top-0 hidden h-dvh w-68 shrink-0 flex-col bg-sidebar lg:flex">
+      <div className="px-5 pt-6"><Logo light /></div>
       <Nav {...menu} />
     </aside>
   );
@@ -68,11 +78,12 @@ export function MobileMenu(menu: MenuProps) {
   useEffect(() => dialog.current?.close(), [path]);
   return (
     <div className="lg:hidden">
-      <button type="button" aria-label="Open menu" onClick={() => dialog.current?.showModal()} className="-ml-2 rounded-lg p-2.5 hover:bg-slate-100"><Menu className="size-6" aria-hidden /></button>
-      <dialog ref={dialog} aria-label="Menu" className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-navy p-0 text-white">
+      <button type="button" aria-label="Open menu" onClick={() => dialog.current?.showModal()} className="-ml-2 rounded-xl p-2.5 hover:bg-zinc-100 transition-colors"><Menu className="size-6" aria-hidden /></button>
+      <dialog ref={dialog} aria-label="Menu" className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-sidebar p-0 text-white">
         <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between px-5 pt-5"><Logo light />
-            <button type="button" aria-label="Close menu" onClick={() => dialog.current?.close()} className="rounded-lg p-2 hover:bg-white/10"><X className="size-5" aria-hidden /></button>
+          <div className="flex items-center justify-between px-5 pt-5">
+            <Logo light />
+            <button type="button" aria-label="Close menu" onClick={() => dialog.current?.close()} className="rounded-xl p-2 hover:bg-sidebar-hover transition-colors"><X className="size-5" aria-hidden /></button>
           </div>
           <Nav {...menu} />
         </div>

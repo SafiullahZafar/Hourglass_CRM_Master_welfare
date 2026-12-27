@@ -30,7 +30,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: S
       {rows.length ? (
         <ul className="grid gap-4 lg:grid-cols-2">
           {rows.map((a) => (
-            <li key={a.id} className="flex flex-col rounded-2xl border border-line bg-white p-5 shadow-card">
+            <li key={a.id} className="flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-card">
               <div className="mb-2 flex items-start justify-between gap-3"><h2 className="text-lg font-bold">{a.title}</h2><Badge tone="teal">{a.type}</Badge></div>
               <p className="flex items-center gap-2 text-muted"><CalendarDays className="size-4" aria-hidden />{formatDateTime(a.startsAt)}</p><p className="mt-1 flex items-center gap-2 text-muted"><MapPin className="size-4" aria-hidden />{a.location}, {a.nation}</p><p className="mt-1 flex items-center gap-2 text-muted"><Users className="size-4" aria-hidden />{a.attendees} people</p>
               <div className="mt-4 flex flex-1 flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
