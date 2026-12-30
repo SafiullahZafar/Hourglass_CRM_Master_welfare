@@ -132,9 +132,8 @@ export function Sparkline({ values }: { values: number[] }) {
 }
 
 export const SectionTitle = ({ children, note }: { children: ReactNode; note?: string }) => (
-  <div className="mb-4 mt-10 flex flex-wrap items-center gap-x-3 border-b border-line pb-3">
-    <span className="mr-1 inline-block h-5 w-1 rounded-full bg-brand" aria-hidden />
-    <h2 className="text-lg font-bold text-ink">{children}</h2>
-    {note && <p className="text-sm text-muted">{note}</p>}
+  <div className="section-rule mb-5 mt-10">
+    <h2 className="text-xs font-black uppercase tracking-widest text-ink">{children}</h2>
+    {note && <span className="text-xs font-medium text-muted">{note}</span>}
   </div>
 );

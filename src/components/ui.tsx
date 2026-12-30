@@ -1,16 +1,18 @@
 import type { LucideIcon } from "lucide-react";
-import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Ban, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleAlert, Clock, HelpCircle, Inbox, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Ban, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleAlert, Clock, HelpCircle, Inbox, ShieldCheck, TrendingUp, TrendingDown } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Sparkline } from "./charts";
 import { labelOf, PRIORITIES, RISKS, SAFETY, STAGES } from "@/lib/options";
 
+/* ─────────────────────────── Buttons ─────────────────────────── */
+
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-ink shadow-sm hover:bg-brand-dim font-semibold",
+  primary:   "bg-brand text-ink shadow-sm hover:bg-brand-dim",
   secondary: "border border-line bg-surface text-ink hover:border-zinc-400 hover:bg-zinc-100",
-  ghost: "text-ink hover:bg-brand-soft hover:text-ink",
-  danger: "bg-red-600 text-white hover:bg-red-700",
+  ghost:     "text-ink hover:bg-brand-soft",
+  danger:    "bg-red-600 text-white hover:bg-red-700",
 };
 export const button = (variant: Variant = "primary", small = false) =>
   `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${small ? "min-h-9 px-3 text-sm" : "min-h-11 px-5"} ${variants[variant]}`;
@@ -19,12 +21,14 @@ export function LinkButton({ href, variant, small, children }: { href: string; v
   return <Link href={href} className={button(variant, small)}>{children}</Link>;
 }
 
+/* ─────────────────────────── PageHeader ──────────────────────── */
+
 export function PageHeader({ title, intro, back, children }: { title: ReactNode; intro?: ReactNode; back?: [href: string, label: string]; children?: ReactNode }) {
   return (
     <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
         {back && (
-          <Link href={back[0]} className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-ink/70 transition-colors">
+          <Link href={back[0]} className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink transition-colors">
             <ChevronLeft className="size-4" aria-hidden /> {back[1]}
           </Link>
         )}
@@ -36,14 +40,19 @@ export function PageHeader({ title, intro, back, children }: { title: ReactNode;
   );
 }
 
-export function Card({ title, note, action, children, flush = false, className = "" }: { title?: ReactNode; note?: ReactNode; action?: ReactNode; children: ReactNode; flush?: boolean; className?: string }) {
+/* ─────────────────────────── Card ────────────────────────────── */
+
+export function Card({ title, note, action, children, flush = false, className = "" }: {
+  title?: ReactNode; note?: ReactNode; action?: ReactNode;
+  children: ReactNode; flush?: boolean; className?: string;
+}) {
   return (
-    <section className={`group min-w-0 overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition-shadow hover:shadow-md ${className}`}>
+    <section className={`min-w-0 overflow-hidden rounded-2xl border border-line bg-surface shadow-card ${className}`}>
       {title && (
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
           <div>
-            <h2 className="font-bold text-ink">{title}</h2>
-            {note && <p className="mt-0.5 text-sm text-muted">{note}</p>}
+            <h2 className="text-sm font-bold uppercase tracking-wide text-muted">{title}</h2>
+            {note && <p className="mt-0.5 text-xs text-muted/70">{note}</p>}
           </div>
           {action}
         </div>
@@ -53,20 +62,22 @@ export function Card({ title, note, action, children, flush = false, className =
   );
 }
 
+/* ─────────────────────────── Badges ──────────────────────────── */
+
 const tones = {
-  neutral: "bg-zinc-100 text-zinc-700",
+  neutral: "bg-zinc-100 text-zinc-600",
   teal:    "bg-brand-soft text-ink",
   blue:    "bg-zinc-100 text-zinc-700",
   green:   "bg-brand-soft text-ink",
   amber:   "bg-zinc-200 text-zinc-800",
-  red:     "bg-red-100 text-red-900",
+  red:     "bg-red-100 text-red-800",
 };
 export type Tone = keyof typeof tones;
 
 export function Badge({ tone = "neutral", icon: Icon, children }: { tone?: Tone; icon?: LucideIcon; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold ${tones[tone]}`}>
-      {Icon && <Icon className="size-3.5 shrink-0" aria-hidden />}
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${tones[tone]}`}>
+      {Icon && <Icon className="size-3 shrink-0" aria-hidden />}
       {children}
     </span>
   );
@@ -92,40 +103,92 @@ export function SafetyBadge({ value }: { value: string }) {
   return <Badge tone={tone} icon={icon}>{labelOf(SAFETY, value)}</Badge>;
 }
 
-export type Change = { now: number; before: number; period: string };
-function ChangeNote({ now, before, period }: Change) {
-  const gap = now - before;
-  const Icon = gap > 0 ? ArrowUpRight : ArrowDownRight;
-  return <span className="mt-1.5 flex items-center gap-1 text-sm text-muted">{gap !== 0 && <Icon className="size-4 shrink-0" aria-hidden />}{gap === 0 ? `Same as ${period}` : `${Math.abs(gap)} ${gap > 0 ? "more" : "fewer"} than ${period}`}</span>;
-}
+/* ─────────────────────────── StatTile ────────────────────────── */
 
-/** A KPI card. "trend" adds a small line, and "change" compares with an earlier period. */
-export function StatTile({ label, value, note, change, trend, icon: Icon, href, tone = "teal" }: { label: string; value: ReactNode; note?: string; change?: Change; trend?: number[]; icon: LucideIcon; href?: string; tone?: Tone }) {
-  const isPrimary = tone === "teal" || tone === "green";
-  const body = (
-    <span className="flex flex-col h-full">
-      {/* top row */}
-      <span className="flex items-start justify-between gap-3">
-        <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${isPrimary ? "bg-brand text-ink" : tones[tone]}`}>
-          <Icon className="size-5" aria-hidden />
-        </span>
-        {trend && <Sparkline values={trend} />}
-      </span>
-      {/* value */}
-      <span className="mt-4 block text-3xl font-bold leading-none tracking-tight sm:text-4xl">{value}</span>
-      {/* label */}
-      <span className="mt-2 block text-sm font-medium text-muted">{label}</span>
-      {note && <span className="mt-1 block text-xs text-muted">{note}</span>}
-      {change && <ChangeNote {...change} />}
+export type Change = { now: number; before: number; period: string };
+
+function Delta({ now, before }: { now: number; before: number; period: string }) {
+  const gap = now - before;
+  if (gap === 0) return <span className="text-xs text-muted">No change</span>;
+  const up = gap > 0;
+  const Icon = up ? TrendingUp : TrendingDown;
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${up ? "bg-brand/30 text-ink" : "bg-zinc-200 text-zinc-600"}`}>
+      <Icon className="size-3" aria-hidden />
+      {up ? "+" : ""}{gap}
     </span>
   );
-  const base = "relative block overflow-hidden rounded-2xl border border-line bg-surface p-5 shadow-card";
-  const accent = isPrimary ? "before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-brand" : "";
-  return href
-    ? <Link href={href} className={`${base} ${accent} transition-all hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md`}>{body}</Link>
-    : <div className={`${base} ${accent}`}>{body}</div>;
 }
-export const StatGrid = ({ children }: { children: ReactNode }) => <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
+
+/**
+ * KPI stat tile. Dark variant when tone="teal", coloured accent for others.
+ */
+export function StatTile({ label, value, note, change, trend, icon: Icon, href, tone = "teal" }: {
+  label: string; value: ReactNode; note?: string; change?: Change;
+  trend?: number[]; icon: LucideIcon; href?: string; tone?: Tone;
+}) {
+  const isDark   = tone === "teal"  || tone === "green";
+  const isDanger = tone === "red";
+  const isAmber  = tone === "amber";
+
+  const outerCls = isDark
+    ? "relative block overflow-hidden rounded-2xl bg-ink p-5 shadow-tile stat-accent transition-all"
+    : isDanger
+    ? "relative block overflow-hidden rounded-2xl bg-surface border border-red-200 p-5 shadow-tile transition-all"
+    : isAmber
+    ? "relative block overflow-hidden rounded-2xl bg-surface border border-zinc-200 p-5 shadow-tile transition-all"
+    : "relative block overflow-hidden rounded-2xl bg-surface border border-line p-5 shadow-tile transition-all";
+
+  const hoverCls = href
+    ? isDark
+      ? "hover:-translate-y-0.5 hover:shadow-md"
+      : "hover:-translate-y-0.5 hover:border-brand hover:shadow-md"
+    : "";
+
+  const iconCls = isDark
+    ? "flex size-10 items-center justify-center rounded-xl bg-brand text-ink"
+    : isDanger
+    ? "flex size-10 items-center justify-center rounded-xl bg-red-100 text-red-700"
+    : isAmber
+    ? "flex size-10 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600"
+    : "flex size-10 items-center justify-center rounded-xl bg-brand-soft text-ink";
+
+  const valueCls = isDark ? "text-white" : "text-ink";
+  const labelCls = isDark ? "text-zinc-400" : "text-muted";
+  const noteCls  = isDark ? "text-zinc-500" : "text-muted/70";
+
+  // Faint background glow for dark tile
+  const glow = isDark ? (
+    <span aria-hidden className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full bg-brand opacity-10 blur-2xl" />
+  ) : null;
+
+  const body = (
+    <>
+      {glow}
+      <span className="relative flex items-start justify-between gap-3">
+        <span className={iconCls}><Icon className="size-5" aria-hidden /></span>
+        {change && <Delta {...change} />}
+      </span>
+      <span className={`relative mt-5 block text-4xl font-black leading-none tracking-tighter ${valueCls}`}>{value}</span>
+      <span className={`relative mt-2 block text-sm font-semibold ${labelCls}`}>{label}</span>
+      {note && <span className={`relative mt-0.5 block text-xs ${noteCls}`}>{note}</span>}
+      {trend && (
+        <span className="relative mt-3 block opacity-60">
+          <Sparkline values={trend} />
+        </span>
+      )}
+    </>
+  );
+
+  return href
+    ? <Link href={href} className={`${outerCls} ${hoverCls}`}>{body}</Link>
+    : <div className={outerCls}>{body}</div>;
+}
+
+export const StatGrid = ({ children }: { children: ReactNode }) =>
+  <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
+
+/* ─────────────────────────── Empty ───────────────────────────── */
 
 export function Empty({ title, children, icon: Icon = Inbox }: { title: string; children?: ReactNode; icon?: LucideIcon }) {
   return (
@@ -133,17 +196,21 @@ export function Empty({ title, children, icon: Icon = Inbox }: { title: string; 
       <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-brand-soft">
         <Icon className="size-7 text-ink" aria-hidden />
       </span>
-      <p className="font-bold text-ink">{title}</p>
+      <p className="font-bold">{title}</p>
       {children && <div className="mt-1 max-w-md text-muted">{children}</div>}
     </div>
   );
 }
 
+/* ─────────────────────────── Table ───────────────────────────── */
+
 type Column = string | { label: string; hide?: "md" | "lg" | "xl"; end?: boolean; hidden?: boolean };
 const hideAt = { md: "hidden md:table-cell", lg: "hidden lg:table-cell", xl: "hidden xl:table-cell" };
 
-/** Columns marked with "hide" appear only on wider screens, so tables stay readable on a phone. */
-export function Table({ caption, columns, rows, empty }: { caption: string; columns: Column[]; rows: { key: string; cells: ReactNode[] }[]; empty?: ReactNode }) {
+export function Table({ caption, columns, rows, empty }: {
+  caption: string; columns: Column[];
+  rows: { key: string; cells: ReactNode[] }[]; empty?: ReactNode;
+}) {
   if (!rows.length) return <>{empty ?? <Empty title="Nothing to show" />}</>;
   const cols = columns.map((c) => (typeof c === "string" ? { label: c } : c));
   const cls = (c: (typeof cols)[number]) => `${c.hide ? hideAt[c.hide] : ""} ${c.end ? "text-right" : "text-left"}`;
@@ -163,7 +230,9 @@ export function Table({ caption, columns, rows, empty }: { caption: string; colu
         <tbody>
           {rows.map((row) => (
             <tr key={row.key} className="border-b border-line last:border-0 hover:bg-brand-soft/40 transition-colors">
-              {row.cells.map((cell, i) => <td key={cols[i].label} className={`px-4 py-3.5 align-middle first:pl-5 last:pr-5 ${cls(cols[i])}`}>{cell}</td>)}
+              {row.cells.map((cell, i) => (
+                <td key={cols[i].label} className={`px-4 py-3.5 align-middle first:pl-5 last:pr-5 ${cls(cols[i])}`}>{cell}</td>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -171,6 +240,8 @@ export function Table({ caption, columns, rows, empty }: { caption: string; colu
     </div>
   );
 }
+
+/* ─────────────────────────── TextLink / Two ──────────────────── */
 
 export function TextLink({ href, children, sub }: { href: string; children: ReactNode; sub?: ReactNode }) {
   return (
@@ -183,6 +254,8 @@ export function TextLink({ href, children, sub }: { href: string; children: Reac
 export const Two = ({ children, sub }: { children: ReactNode; sub?: ReactNode }) => (
   <span className="block"><span className="font-semibold">{children}</span>{sub && <span className="block text-sm text-muted">{sub}</span>}</span>
 );
+
+/* ─────────────────────────── Tabs ────────────────────────────── */
 
 export function Tabs({ label, items }: { label: string; items: { href: string; label: string; active: boolean; count?: number }[] }) {
   return (
@@ -200,6 +273,8 @@ export function Tabs({ label, items }: { label: string; items: { href: string; l
   );
 }
 
+/* ─────────────────────────── Details ─────────────────────────── */
+
 export function Details({ items }: { items: [label: string, value: ReactNode][] }) {
   return (
     <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
@@ -213,6 +288,8 @@ export function Details({ items }: { items: [label: string, value: ReactNode][] 
   );
 }
 
+/* ─────────────────────────── Notice ──────────────────────────── */
+
 export function Notice({ tone = "teal", icon: Icon = ShieldCheck, title, children }: { tone?: Tone; icon?: LucideIcon; title?: string; children?: ReactNode }) {
   return (
     <div className={`mb-5 flex gap-3 rounded-2xl px-4 py-3.5 ${tones[tone]}`}>
@@ -221,6 +298,8 @@ export function Notice({ tone = "teal", icon: Icon = ShieldCheck, title, childre
     </div>
   );
 }
+
+/* ─────────────────────────── Avatar ──────────────────────────── */
 
 export function Avatar({ name, light = false }: { name: string; light?: boolean }) {
   const initials = name.split(" ").map((p) => p[0]).slice(0, 2).join("");
@@ -231,60 +310,78 @@ export function Avatar({ name, light = false }: { name: string; light?: boolean 
   );
 }
 
+/* ─────────────────────────── Meter ───────────────────────────── */
+
 export function Meter({ value, max, label }: { value: number; max: number; label: string }) {
+  const pct = Math.min(100, (value / Math.max(1, max)) * 100);
   const full = value >= max;
   return (
     <span className="flex items-center gap-3">
-      <svg className="h-2.5 w-24 shrink-0 sm:w-32" role="img" aria-label={label}>
-        <rect width="100%" height="10" rx="5" className="fill-zinc-200" />
-        <rect width={`${Math.min(100, (value / Math.max(1, max)) * 100)}%`} height="10" rx="5" className={full ? "fill-red-600" : "fill-brand"} />
-      </svg>
-      <span className="whitespace-nowrap text-sm font-semibold">{value} of {max}{full && <span className="text-red-700"> · full</span>}</span>
+      <span className="relative h-2 w-24 shrink-0 overflow-hidden rounded-full bg-zinc-200 sm:w-32" role="img" aria-label={label}>
+        <span className={`absolute inset-y-0 left-0 rounded-full transition-all ${full ? "bg-red-500" : "bg-brand"}`} style={{ width: `${pct}%` }} />
+      </span>
+      <span className="whitespace-nowrap text-sm font-semibold">
+        {value} of {max}{full && <span className="text-red-600"> · full</span>}
+      </span>
     </span>
   );
 }
 
+/* ─────────────────────────── BarList ─────────────────────────── */
+
 export type Datum = { label: string; value: number | null };
 
-/** Bars for comparing named groups. Every value is also written as text. */
 export function BarList({ data, max: top }: { data: Datum[]; max?: number }) {
   const max = top ?? Math.max(1, ...data.map((d) => d.value ?? 0));
   if (!data.length) return <Empty title="No records in this period" />;
   return (
-    <ul className="space-y-3.5">
+    <ul className="space-y-3">
       {data.map((d) => (
         <li key={d.label}>
-          <div className="mb-1 flex justify-between gap-4"><span>{d.label}</span><span className="font-semibold">{d.value === null ? <span className="font-normal text-muted">Group too small</span> : d.value}</span></div>
-          <svg className="h-3 w-full" aria-hidden="true">
-            <rect width="100%" height="12" rx="4" className="fill-zinc-100" />
-            {d.value ? <rect width={`${(d.value / max) * 100}%`} height="12" rx="4" className="fill-brand" /> : null}
-          </svg>
+          <div className="mb-1.5 flex items-center justify-between gap-4 text-sm">
+            <span className="truncate text-ink">{d.label}</span>
+            <span className="shrink-0 font-bold">
+              {d.value === null ? <span className="font-normal text-muted">—</span> : d.value}
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-zinc-100">
+            <div
+              className="h-full rounded-full bg-brand transition-all"
+              style={{ width: d.value ? `${(d.value / max) * 100}%` : "0%" }}
+            />
+          </div>
         </li>
       ))}
     </ul>
   );
 }
 
-/** Columns for change over time. Hover or focus shows the value, and a table is below. */
+/* ─────────────────────────── ColumnChart ─────────────────────── */
+
 export function ColumnChart({ data, unit }: { data: Datum[]; unit: string }) {
   const max = Math.max(1, ...data.map((d) => d.value ?? 0));
   return (
     <div>
-      <div className="flex h-52 items-end gap-1.5 border-b border-zinc-200 sm:gap-3">
+      <div className="flex h-48 items-end gap-1 border-b border-line sm:gap-2">
         {data.map((d) => (
-          <div key={d.label} tabIndex={0} aria-label={`${d.label}: ${d.value ?? "group too small"} ${unit}`} role="img" className="group relative flex h-full flex-1 justify-center">
-            <span className="pointer-events-none absolute -top-2 z-10 hidden whitespace-nowrap rounded-xl bg-ink px-2.5 py-1 text-sm font-semibold text-white group-hover:block group-focus:block">{d.value ?? "Too small"} {d.value !== null && unit}</span>
-            <svg className="h-full w-full max-w-6 overflow-hidden" aria-hidden="true">
-              <rect y={`${100 - ((d.value ?? 0) / max) * 88}%`} width="100%" height="120%" rx="4" className="fill-brand group-hover:fill-brand-dim" />
-            </svg>
+          <div key={d.label} tabIndex={0} aria-label={`${d.label}: ${d.value ?? "group too small"} ${unit}`} role="img"
+            className="group relative flex h-full flex-1 items-end justify-center">
+            <span className="pointer-events-none absolute -top-1 z-10 hidden -translate-y-full whitespace-nowrap rounded-lg bg-ink px-2.5 py-1 text-xs font-semibold text-white group-hover:block group-focus:block">
+              {d.value ?? "Too small"}{d.value !== null && ` ${unit}`}
+            </span>
+            <div className="w-full max-w-7 overflow-hidden rounded-t-md bg-brand/20 group-hover:bg-brand/40 transition-colors" style={{ height: `${((d.value ?? 0) / max) * 90 + 2}%` }}>
+              <div className="h-full w-full rounded-t-md bg-brand" style={{ opacity: 0.85 }} />
+            </div>
           </div>
         ))}
       </div>
-      <div className="mt-2 flex gap-1.5 text-center text-xs text-muted sm:gap-3 sm:text-sm">{data.map((d) => <span key={d.label} className="flex-1">{d.label}</span>)}</div>
+      <div className="mt-2 flex gap-1 text-center text-xs text-muted sm:gap-2">
+        {data.map((d) => <span key={d.label} className="flex-1 truncate">{d.label}</span>)}
+      </div>
       <details className="mt-4">
-        <summary className="inline-block rounded font-semibold text-ink underline underline-offset-4 decoration-brand hover:decoration-2 transition-all">Show as a table</summary>
-        <table className="mt-3 w-full max-w-sm text-left">
-          <thead><tr><th className="py-1 text-sm text-muted">Week starting</th><th className="py-1 text-sm text-muted">{unit}</th></tr></thead>
+        <summary className="inline-block text-sm font-semibold text-ink underline underline-offset-4 decoration-brand transition-all hover:decoration-2">Show as a table</summary>
+        <table className="mt-3 w-full max-w-sm text-left text-sm">
+          <thead><tr><th className="py-1 text-muted">Week starting</th><th className="py-1 text-muted">{unit}</th></tr></thead>
           <tbody>{data.map((d) => <tr key={d.label} className="border-t border-line"><td className="py-1.5">{d.label}</td><td>{d.value ?? "Group too small"}</td></tr>)}</tbody>
         </table>
       </details>
@@ -292,12 +389,14 @@ export function ColumnChart({ data, unit }: { data: Datum[]; unit: string }) {
   );
 }
 
+/* ─────────────────────────── Pagination ──────────────────────── */
+
 export const PAGE_SIZE = 25;
 export function Pages({ page, total, href }: { page: number; total: number; href: (page: number) => string }) {
   const last = Math.max(1, Math.ceil(total / PAGE_SIZE));
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
-      <p className="text-sm text-muted">{total === 0 ? "No results" : `${(page - 1) * PAGE_SIZE + 1} to ${Math.min(total, page * PAGE_SIZE)} of ${total}`}</p>
+      <p className="text-sm text-muted">{total === 0 ? "No results" : `${(page - 1) * PAGE_SIZE + 1}–${Math.min(total, page * PAGE_SIZE)} of ${total}`}</p>
       {last > 1 && (
         <nav aria-label="Pages" className="flex items-center gap-2">
           {page > 1 && <LinkButton href={href(page - 1)} variant="secondary" small><ChevronLeft className="size-4" aria-hidden />Previous</LinkButton>}
@@ -308,14 +407,19 @@ export function Pages({ page, total, href }: { page: number; total: number; href
   );
 }
 
+/* ─────────────────────────── RowLink ─────────────────────────── */
+
 export function RowLink({ href, title, sub, end }: { href: string; title: ReactNode; sub?: ReactNode; end?: ReactNode }) {
   return (
-    <Link href={href} className="group flex items-center justify-between gap-4 border-b border-line px-5 py-3.5 last:border-0 hover:bg-brand-soft/50 transition-colors">
+    <Link href={href} className="group flex items-center justify-between gap-4 border-b border-line px-5 py-3.5 last:border-0 hover:bg-brand-soft/60 transition-colors">
       <span className="min-w-0">
-        <span className="block font-semibold group-hover:text-ink">{title}</span>
+        <span className="block font-semibold">{title}</span>
         {sub && <span className="block text-sm text-muted">{sub}</span>}
       </span>
-      <span className="flex shrink-0 items-center gap-2">{end}<ArrowRight className="size-4 text-ink opacity-40 group-hover:opacity-100 transition-opacity" aria-hidden /></span>
+      <span className="flex shrink-0 items-center gap-2 text-muted group-hover:text-ink transition-colors">
+        {end}
+        <ArrowRight className="size-4" aria-hidden />
+      </span>
     </Link>
   );
 }
